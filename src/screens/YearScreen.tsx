@@ -1,0 +1,217 @@
+import { useState } from 'react';
+import { newId } from '../data/store';
+import { yearOf } from '../logic/dates';
+import type { DateStr, YearGoal, YearGoalEntry } from '../logic/types';
+import { progress } from '../logic/weekly';
+import {
+  MAX_BOXES, MAX_YEAR_TARGET, addEntry, availableYears, changeEntryDate, clampYearTarget, entryDateRange,
+  isValidEntryDate, removeEntry,
+} from '../logic/yearly';
+import {
+  AddButton, FormDialog, Icon, IconButton, NameField, NumberField, ProgressBar,
+} from '../ui/components';
+import { longDate, shortDate } from '../ui/format';
+import { useStore } from '../ui/hooks';
+
+export function YearScreen({ today }: { today: DateStr }) {
+  const { store, data } = useStore();
+  const [year, setYear] = useState(yearOf(today));
+  const [editing, setEditing] = useState<YearGoal | 'new' | null>(null);
+  const [openEntry, setOpenEntry] = useState<{ goal: YearGoal; entry: YearGoalEntry } | null>(null);
+
+  const goals = data.yearGoals.filter((g) => g.year === year);
+  const started = entryDateRange(year, today) !== null;
+
+  return (
+    <>
+      <div className="segments" role="group" aria-label="Rok">
+        {availableYears(data.yearGoals, today).map((y) => (
+          <button key={y} type="button" aria-pressed={y === year} onClick={() => setYear(y)}>
+            {y}
+          </button>
+        ))}
+      </div>
+      {!started && <p className="hint">Cele można już dodawać. Odznaczanie ruszy 1 stycznia {year}.</p>}
+      {goals.length === 0 && <p className="empty">Nie ma jeszcze celów na {year} rok.</p>}
+      <ul className="list">
+        {goals.map((goal) => (
+          <li key={goal.id} className="goal">
+            <div className="goal-head">
+              <h3>{goal.title}</h3>
+              <span className="count">{goal.entries.length} z {goal.target}</span>
+              <IconButton icon="edit" label={`Edytuj: ${goal.title}`} onClick={() => setEditing(goal)} />
+            </div>
+            <ProgressBar ratio={progress(goal.entries.length, goal.target)} label={`Postęp: ${goal.title}`} />
+            {goal.target <= MAX_BOXES ? (
+              <Boxes
+                goal={goal}
+                disabled={!started}
+                onAdd={() => store.saveYearGoal(addEntry(goal, newId(), today))}
+                onOpen={(entry) => setOpenEntry({ goal, entry })}
+              />
+            ) : (
+              <Counter
+                goal={goal}
+                disabled={!started}
+                onAdd={() => store.saveYearGoal(addEntry(goal, newId(), today))}
+                onRemove={(id) => store.saveYearGoal(removeEntry(goal, id))}
+                onOpen={(entry) => setOpenEntry({ goal, entry })}
+              />
+            )}
+          </li>
+        ))}
+      </ul>
+      <AddButton label={`Dodaj cel na ${year}`} onClick={() => setEditing('new')} />
+
+      {editing && (
+        <YearGoalDialog
+          goal={editing === 'new' ? null : editing}
+          year={year}
+          onClose={() => setEditing(null)}
+        />
+      )}
+      {openEntry && <EntryDialog {...openEntry} today={today} onClose={() => setOpenEntry(null)} />}
+    </>
+  );
+}
+
+interface EntriesProps {
+  goal: YearGoal;
+  disabled: boolean;
+  onAdd: () => void;
+  onOpen: (entry: YearGoalEntry) => void;
+}
+
+function EntryBox({ goal, entry, onOpen }: Pick<EntriesProps, 'goal' | 'onOpen'> & { entry: YearGoalEntry }) {
+  return (
+    <button
+      type="button"
+      className="box is-done"
+      aria-label={`${goal.title}, ${longDate(entry.date)}. Zmień datę lub usuń`}
+      onClick={() => onOpen(entry)}
+    >
+      <Icon name="check" />
+      <small>{shortDate(entry.date)}</small>
+    </button>
+  );
+}
+
+function Boxes({ goal, disabled, onAdd, onOpen }: EntriesProps) {
+  return (
+    <div className="boxes">
+      {goal.entries.map((entry) => (
+        <EntryBox key={entry.id} goal={goal} entry={entry} onOpen={onOpen} />
+      ))}
+      {Array.from({ length: Math.max(0, goal.target - goal.entries.length) }, (_, i) => (
+        <button
+          key={`empty-${i}`}
+          type="button"
+          className="box"
+          aria-label={`Odznacz: ${goal.title}`}
+          disabled={disabled}
+          onClick={onAdd}
+        />
+      ))}
+    </div>
+  );
+}
+
+function Counter(props: EntriesProps & { onRemove: (id: string) => void }) {
+  const { goal, disabled } = props;
+  const last = goal.entries.at(-1);
+  return (
+    <>
+      <div className="stepper">
+        <IconButton
+          icon="minus"
+          label={`Usuń ostatnie odznaczenie: ${goal.title}`}
+          disabled={!last}
+          onClick={() => last && props.onRemove(last.id)}
+        />
+        <output>{goal.entries.length}</output>
+        <IconButton
+          icon="plus"
+          label={`Odznacz: ${goal.title}`}
+          disabled={disabled || goal.entries.length >= goal.target}
+          onClick={props.onAdd}
+        />
+      </div>
+      {last && (
+        <details>
+          <summary>Daty odznaczeń</summary>
+          <div className="boxes">
+            {goal.entries.map((entry) => (
+              <EntryBox key={entry.id} goal={goal} entry={entry} onOpen={props.onOpen} />
+            ))}
+          </div>
+        </details>
+      )}
+    </>
+  );
+}
+
+function EntryDialog(props: { goal: YearGoal; entry: YearGoalEntry; today: DateStr; onClose: () => void }) {
+  const { goal, entry, today } = props;
+  const { store } = useStore();
+  const [date, setDate] = useState(entry.date);
+  const range = entryDateRange(goal.year, today);
+  const valid = isValidEntryDate(date, goal.year, today);
+  return (
+    <FormDialog
+      title={goal.title}
+      onClose={props.onClose}
+      onSubmit={() => store.saveYearGoal(changeEntryDate(goal, entry.id, date, today))}
+      canSubmit={valid}
+      footer={
+        <button
+          type="button"
+          className="button danger"
+          onClick={(e) => {
+            store.saveYearGoal(removeEntry(goal, entry.id));
+            e.currentTarget.closest('dialog')?.close();
+          }}
+        >
+          Usuń odznaczenie
+        </button>
+      }
+    >
+      <label className="field">
+        <span>Data</span>
+        <input type="date" value={date} min={range?.min} max={range?.max} onChange={(e) => setDate(e.target.value)} />
+      </label>
+      {!valid && <p className="error">Wybierz dzień z {goal.year} roku, nie późniejszy niż dziś.</p>}
+    </FormDialog>
+  );
+}
+
+function YearGoalDialog(props: { goal: YearGoal | null; year: number; onClose: () => void }) {
+  const { goal, year } = props;
+  const { store } = useStore();
+  const entries = goal?.entries.length ?? 0;
+  const [title, setTitle] = useState(goal?.title ?? '');
+  const [target, setTarget] = useState(goal?.target ?? 1);
+  return (
+    <FormDialog
+      title={goal ? 'Edytuj cel roczny' : `Nowy cel na ${year}`}
+      onClose={props.onClose}
+      onSubmit={() =>
+        store.saveYearGoal({
+          ...(goal ?? { id: newId(), year, entries: [] }),
+          title: title.trim(),
+          target: clampYearTarget(target, entries),
+        })
+      }
+      canSubmit={title.trim() !== ''}
+    >
+      <NameField label="Nazwa" value={title} onChange={setTitle} />
+      <NumberField
+        label="Liczba powtórzeń (1–100)"
+        value={target}
+        min={Math.max(1, entries)}
+        max={MAX_YEAR_TARGET}
+        onChange={setTarget}
+      />
+      {entries > 1 && <p className="hint">Nie mniej niż {entries}, bo tyle jest już odznaczeń.</p>}
+    </FormDialog>
+  );
+}

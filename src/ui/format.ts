@@ -1,0 +1,40 @@
+import { addDays, parseDate, yearOf } from '../logic/dates';
+import type { DateStr, MonthStr } from '../logic/types';
+
+export const WEEKDAYS = ['pn', 'wt', 'śr', 'cz', 'pt', 'sb', 'nd'];
+export const WEEKDAYS_LONG = [
+  'poniedziałek', 'wtorek', 'środa', 'czwartek', 'piątek', 'sobota', 'niedziela',
+];
+
+const format = (date: DateStr, options: Intl.DateTimeFormatOptions) =>
+  new Intl.DateTimeFormat('pl-PL', options).format(parseDate(date));
+
+const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+export const dayNumber = (date: DateStr) => Number(date.slice(8));
+
+/** "24.12" */
+export const shortDate = (date: DateStr) => `${dayNumber(date)}.${date.slice(5, 7)}`;
+
+/** "24 grudnia 2026" */
+export const longDate = (date: DateStr) =>
+  format(date, { day: 'numeric', month: 'long', year: 'numeric' });
+
+/** "Czwartek, 24 grudnia" */
+export const dayTitle = (date: DateStr) =>
+  capitalize(format(date, { weekday: 'long', day: 'numeric', month: 'long' }));
+
+/** "Grudzień 2026" */
+export const monthTitle = (month: MonthStr) =>
+  capitalize(format(`${month}-01`, { month: 'long', year: 'numeric' }));
+
+/** "21–27 grudnia" or "28 grudnia – 3 stycznia 2027" */
+export function weekTitle(weekStart: DateStr): string {
+  const end = addDays(weekStart, 6);
+  const dayMonth = (d: DateStr) => format(d, { day: 'numeric', month: 'long' });
+  if (weekStart.slice(0, 7) === end.slice(0, 7)) return `${dayNumber(weekStart)}–${dayMonth(end)}`;
+  const year = yearOf(weekStart) === yearOf(end) ? '' : ` ${yearOf(end)}`;
+  return `${dayMonth(weekStart)} – ${dayMonth(end)}${year}`;
+}
+
+export const percent = (ratio: number) => `${Math.round(ratio * 100)}%`;

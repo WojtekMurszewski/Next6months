@@ -1,0 +1,207 @@
+import { useState } from 'react';
+import { newId } from '../data/store';
+import { addDays, isEditable, weekDays, weekStartOf, weekdayOf } from '../logic/dates';
+import {
+  archiveHabit, changeSchedule, createHabit, dayStatus, isDone, plannedHabits, setNote, toggleHabit,
+  type DayStatus,
+} from '../logic/habits';
+import type { DateStr, Habit } from '../logic/types';
+import {
+  AddButton, ArchiveButton, FormDialog, Icon, IconButton, NameField, Pager,
+} from '../ui/components';
+import { WEEKDAYS, WEEKDAYS_LONG, dayNumber, dayTitle, weekTitle } from '../ui/format';
+import { useStore } from '../ui/hooks';
+
+const STATUS_LABEL: Record<DayStatus, string> = {
+  all: 'wszystko zrobione',
+  partial: 'część zrobiona',
+  none: 'nic nie zrobione',
+  unplanned: 'brak nawyków',
+};
+
+export function TodayScreen({ today }: { today: DateStr }) {
+  const { store, data } = useStore();
+  const [selected, setSelected] = useState(today);
+  const [editing, setEditing] = useState<Habit | 'new' | null>(null);
+
+  const weekStart = weekStartOf(selected);
+  const isToday = selected === today;
+  const editable = isEditable(selected, today);
+  const day = data.days[selected];
+  const planned = plannedHabits(data.habits, selected);
+  const doneCount = planned.filter((h) => isDone(data.days, h.id, selected)).length;
+  // Habits not scheduled today still need a way to be edited.
+  const others = isToday
+    ? data.habits.filter((h) => !planned.includes(h) && (!h.archivedFrom || h.archivedFrom > today))
+    : [];
+
+  const moveWeek = (n: number) => {
+    const target = addDays(selected, n * 7);
+    setSelected(target > today ? today : target);
+  };
+
+  return (
+    <>
+      <Pager
+        title={weekTitle(weekStart)}
+        prevLabel="Poprzedni tydzień"
+        nextLabel="Następny tydzień"
+        onPrev={() => moveWeek(-1)}
+        onNext={() => moveWeek(1)}
+        nextDisabled={weekStart === weekStartOf(today)}
+      />
+      <div className="day-strip">
+        {weekDays(weekStart).map((date, i) => {
+          const future = date > today;
+          const status = future ? 'unplanned' : dayStatus(data.habits, data.days, date);
+          return (
+            <button
+              key={date}
+              type="button"
+              className={date === today ? 'day is-today' : 'day'}
+              aria-pressed={date === selected}
+              aria-label={future ? dayTitle(date) : `${dayTitle(date)}, ${STATUS_LABEL[status]}`}
+              disabled={future}
+              onClick={() => setSelected(date)}
+            >
+              <span>{WEEKDAYS[i]}</span>
+              <span className={`day-mark ${status}`}>{status === 'all' && <Icon name="check" />}</span>
+              <span className="day-number">{dayNumber(date)}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      <section>
+        <div className="section-head">
+          <h2>{isToday ? 'Nawyki na dziś' : dayTitle(selected)}</h2>
+          {planned.length > 0 && <span className="count">{doneCount} z {planned.length}</span>}
+        </div>
+        {!editable && <p className="hint">Tylko do odczytu. Zmieniać można dziś i 3 poprzednie dni.</p>}
+        {planned.length === 0 && <p className="empty">Na ten dzień nie ma zaplanowanych nawyków.</p>}
+        <ul className="list">
+          {planned.map((habit) => (
+            <li key={habit.id} className="habit">
+              <button
+                type="button"
+                role="checkbox"
+                className="habit-toggle"
+                aria-checked={isDone(data.days, habit.id, selected)}
+                disabled={!editable}
+                onClick={() => store.saveDay(selected, toggleHabit(day, habit, selected, today))}
+              >
+                <span className="tick"><Icon name="check" /></span>
+                <span className="name">{habit.name}</span>
+              </button>
+              {isToday && (
+                <IconButton icon="edit" label={`Edytuj: ${habit.name}`} onClick={() => setEditing(habit)} />
+              )}
+            </li>
+          ))}
+        </ul>
+        {others.length > 0 && (
+          <>
+            <h3>W inne dni</h3>
+            <ul className="list">
+              {others.map((habit) => (
+                <li key={habit.id} className="habit is-other">
+                  <span className="name">
+                    {habit.name}
+                    <small>{describeDays(habit.schedule.at(-1)?.days ?? [])}</small>
+                  </span>
+                  <IconButton icon="edit" label={`Edytuj: ${habit.name}`} onClick={() => setEditing(habit)} />
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+        {isToday && <AddButton label="Dodaj nawyk" onClick={() => setEditing('new')} />}
+      </section>
+
+      <section>
+        <h2><label htmlFor="note">Notatka</label></h2>
+        <textarea
+          id="note"
+          rows={4}
+          value={day?.note ?? ''}
+          readOnly={!editable}
+          placeholder={editable ? 'Co warto zapamiętać z tego dnia?' : 'Brak notatki'}
+          onChange={(e) => store.saveDay(selected, setNote(day, e.target.value, selected, today))}
+        />
+      </section>
+
+      {editing && (
+        <HabitDialog
+          habit={editing === 'new' ? null : editing}
+          today={today}
+          onClose={() => setEditing(null)}
+        />
+      )}
+    </>
+  );
+}
+
+function describeDays(days: number[]): string {
+  return days.length === 7 ? 'codziennie' : days.map((d) => WEEKDAYS[d]).join(', ');
+}
+
+function HabitDialog(props: { habit: Habit | null; today: DateStr; onClose: () => void }) {
+  const { habit, today } = props;
+  const { store, data } = useStore();
+  const initialDays = habit?.schedule.at(-1)?.days ?? [0, 1, 2, 3, 4, 5, 6];
+  const [name, setName] = useState(habit?.name ?? '');
+  const [days, setDays] = useState(initialDays);
+  const doneToday = habit !== null && isDone(data.days, habit.id, today);
+
+  const save = () => {
+    const trimmed = name.trim();
+    if (!habit) return store.saveHabit(createHabit(newId(), trimmed, days, today));
+    const renamed = { ...habit, name: trimmed };
+    const sameDays = days.join() === initialDays.join();
+    store.saveHabit(sameDays ? renamed : changeSchedule(renamed, days, today, doneToday));
+  };
+
+  return (
+    <FormDialog
+      title={habit ? 'Edytuj nawyk' : 'Nowy nawyk'}
+      onClose={props.onClose}
+      onSubmit={save}
+      canSubmit={name.trim() !== '' && days.length > 0}
+      footer={
+        habit &&
+        (habit.archivedFrom ? (
+          <p className="hint">Od jutra w archiwum.</p>
+        ) : (
+          <ArchiveButton
+            hint={`Nawyk zniknie od ${doneToday ? 'jutra' : 'dziś'}. Dotychczasowa historia zostanie. W aplikacji nie da się go przywrócić.`}
+            onArchive={() => store.saveHabit(archiveHabit(habit, today, doneToday))}
+          />
+        ))
+      }
+    >
+      <NameField label="Nazwa" value={name} onChange={setName} />
+      <fieldset className="field">
+        <legend>Dni tygodnia</legend>
+        <div className="weekday-picker">
+          {WEEKDAYS.map((label, d) => (
+            <button
+              key={label}
+              type="button"
+              aria-pressed={days.includes(d)}
+              aria-label={WEEKDAYS_LONG[d]}
+              onClick={() =>
+                setDays(days.includes(d) ? days.filter((x) => x !== d) : [...days, d].sort((a, b) => a - b))
+              }
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <button type="button" className="link" onClick={() => setDays([0, 1, 2, 3, 4, 5, 6])} disabled={days.length === 7}>
+          Zaznacz codziennie
+        </button>
+      </fieldset>
+      {habit && <p className="hint">Zmiana dni działa od {doneToday && !days.includes(weekdayOf(today)) ? 'jutra' : 'dziś'}. Historia zostaje bez zmian.</p>}
+    </FormDialog>
+  );
+}

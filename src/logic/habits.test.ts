@@ -1,0 +1,70 @@
+import { describe, expect, it } from 'vitest';
+import {
+  archiveHabit, changeSchedule, createHabit, dayStatus, isPlannedOn, setNote, toggleHabit,
+} from './habits';
+import type { Day, Habit } from './types';
+
+const EVERY_DAY = [0, 1, 2, 3, 4, 5, 6];
+const today = '2026-12-24'; // Thursday
+const old = (id: string, days = EVERY_DAY): Habit => createHabit(id, id, days, '2026-12-01');
+const done = (...ids: string[]): Day => ({
+  habits: Object.fromEntries(ids.map((id) => [id, true as const])), weekly: {}, note: '',
+});
+
+describe('day status', () => {
+  const habits = [old('a'), old('b'), old('weekend', [5, 6])];
+  it('needs only the habits planned for that day', () => {
+    expect(dayStatus(habits, { [today]: done('a', 'b') }, today)).toBe('all');
+    expect(dayStatus(habits, { [today]: done('a') }, today)).toBe('partial');
+    expect(dayStatus(habits, {}, today)).toBe('none');
+    expect(dayStatus([old('weekend', [5, 6])], {}, today)).toBe('unplanned');
+  });
+});
+
+describe('changing a habit keeps its history', () => {
+  it('is not planned before it was added', () => {
+    const h = createHabit('a', 'a', EVERY_DAY, today);
+    expect(isPlannedOn(h, '2026-12-23')).toBe(false);
+    expect(isPlannedOn(h, today)).toBe(true);
+  });
+  it('applies a new schedule from today', () => {
+    const h = changeSchedule(old('a'), [0], today, false);
+    expect(isPlannedOn(h, '2026-12-23')).toBe(true);
+    expect(isPlannedOn(h, today)).toBe(false);
+    expect(isPlannedOn(h, '2026-12-28')).toBe(true);
+  });
+  it('keeps a tick already made today', () => {
+    const h = changeSchedule(old('a'), [0], today, true);
+    expect(isPlannedOn(h, today)).toBe(true);
+    expect(isPlannedOn(h, '2026-12-25')).toBe(false);
+    expect(isPlannedOn(archiveHabit(old('a'), today, true), today)).toBe(true);
+  });
+  it('uses the last of several changes made on one day', () => {
+    const h = changeSchedule(changeSchedule(old('a'), [0], today, true), EVERY_DAY, today, true);
+    expect(h.schedule).toHaveLength(2);
+    expect(isPlannedOn(h, '2026-12-25')).toBe(true);
+  });
+  it('archives from today without touching earlier days', () => {
+    const h = archiveHabit(old('a'), today, false);
+    expect(isPlannedOn(h, today)).toBe(false);
+    expect(isPlannedOn(h, '2026-12-23')).toBe(true);
+  });
+});
+
+describe('editing a day', () => {
+  it('ticks and unticks', () => {
+    const ticked = toggleHabit(undefined, old('a'), today, today);
+    expect(ticked.habits).toEqual({ a: true });
+    expect(toggleHabit(ticked, old('a'), today, today).habits).toEqual({});
+  });
+  it('ignores days that are too old, in the future or not planned', () => {
+    expect(toggleHabit(undefined, old('a'), '2026-12-20', today).habits).toEqual({});
+    expect(toggleHabit(undefined, old('a'), '2026-12-25', today).habits).toEqual({});
+    expect(toggleHabit(undefined, old('a', [0]), today, today).habits).toEqual({});
+  });
+  it('limits notes to the same days', () => {
+    expect(setNote(undefined, 'x', '2026-12-21', today).note).toBe('x');
+    expect(setNote(undefined, 'x', '2026-12-20', today).note).toBe('');
+    expect(setNote(undefined, 'x', '2026-12-25', today).note).toBe('');
+  });
+});

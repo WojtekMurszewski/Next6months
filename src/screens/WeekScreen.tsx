@@ -1,0 +1,184 @@
+import { useState } from 'react';
+import { newId } from '../data/store';
+import { addDays, isEditable, weekDays, weekStartOf, weekdayOf } from '../logic/dates';
+import type { DateStr, WeeklyGoal } from '../logic/types';
+import {
+  archiveWeeklyGoal, changeTarget, changeTicks, createWeeklyGoal, isActiveInWeek, progress, targetInWeek,
+  ticksInWeek, weekProgress,
+} from '../logic/weekly';
+import {
+  AddButton, ArchiveButton, FormDialog, Icon, IconButton, NameField, NumberField, Pager, ProgressBar,
+} from '../ui/components';
+import { WEEKDAYS, dayNumber, dayTitle, percent, weekTitle } from '../ui/format';
+import { useStore } from '../ui/hooks';
+
+const MAX_WEEKLY_TARGET = 21;
+
+export function WeekScreen({ today }: { today: DateStr }) {
+  const { store, data } = useStore();
+  const thisWeek = weekStartOf(today);
+  const [weekStart, setWeekStart] = useState(thisWeek);
+  const [pickedDate, setPickedDate] = useState<DateStr | null>(null);
+  const [editing, setEditing] = useState<WeeklyGoal | 'new' | null>(null);
+
+  const isThisWeek = weekStart === thisWeek;
+  const openDays = weekDays(weekStart).filter((d) => isEditable(d, today));
+  const date = pickedDate && openDays.includes(pickedDate) ? pickedDate : openDays.at(-1);
+  const goals = data.weeklyGoals.filter((g) => isActiveInWeek(g, weekStart));
+  const total = weekProgress(goals, data.days, weekStart);
+
+  const change = (goal: WeeklyGoal, delta: 1 | -1, on: DateStr) =>
+    store.saveDay(on, changeTicks(data.days[on], goal, delta, on, today));
+
+  return (
+    <>
+      <Pager
+        title={weekTitle(weekStart)}
+        prevLabel="Poprzedni tydzień"
+        nextLabel="Następny tydzień"
+        onPrev={() => setWeekStart(addDays(weekStart, -7))}
+        onNext={() => setWeekStart(addDays(weekStart, 7))}
+        nextDisabled={weekStart >= thisWeek}
+      />
+
+      {goals.length > 0 && (
+        <section className="week-total">
+          <div className="section-head">
+            <h2>Cały tydzień</h2>
+            <strong className="big-number">{percent(total.ratio)}</strong>
+          </div>
+          <ProgressBar ratio={total.ratio} label="Postęp całego tygodnia" />
+        </section>
+      )}
+
+      {date ? (
+        goals.length > 0 && (
+          <fieldset className="date-picker">
+            <legend>Odznaczam dla dnia</legend>
+            <div>
+              {openDays.map((d) => (
+                <button
+                  key={d}
+                  type="button"
+                  aria-pressed={d === date}
+                  aria-label={dayTitle(d)}
+                  onClick={() => setPickedDate(d)}
+                >
+                  {d === today ? 'dziś' : `${WEEKDAYS[weekdayOf(d)]} ${dayNumber(d)}`}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+        )
+      ) : (
+        <p className="hint">Tylko do odczytu. Zmieniać można dziś i 3 poprzednie dni.</p>
+      )}
+
+      {goals.length === 0 && <p className="empty">W tym tygodniu nie ma celów.</p>}
+      <ul className="list">
+        {goals.map((goal) => {
+          const target = targetInWeek(goal, weekStart);
+          const ticks = ticksInWeek(data.days, goal.id, weekStart);
+          const missing = Math.max(0, target - ticks.length);
+          return (
+            <li key={goal.id} className="goal">
+              <div className="goal-head">
+                <h3>{goal.name}</h3>
+                <span className="count">{ticks.length} z {target}</span>
+                {isThisWeek && (
+                  <IconButton icon="edit" label={`Edytuj: ${goal.name}`} onClick={() => setEditing(goal)} />
+                )}
+              </div>
+              <ProgressBar ratio={progress(ticks.length, target)} label={`Postęp: ${goal.name}`} />
+              <div className="boxes">
+                {ticks.map((on, i) => (
+                  <button
+                    key={i}
+                    type="button"
+                    className={i < target ? 'box is-done' : 'box is-done is-extra'}
+                    aria-label={`Cofnij odznaczenie: ${goal.name}, ${dayTitle(on)}`}
+                    disabled={!isEditable(on, today)}
+                    onClick={() => change(goal, -1, on)}
+                  >
+                    <Icon name="check" />
+                    <small>{WEEKDAYS[weekdayOf(on)]}</small>
+                  </button>
+                ))}
+                {Array.from({ length: missing }, (_, i) => (
+                  <button
+                    key={`empty-${i}`}
+                    type="button"
+                    className="box"
+                    aria-label={`Odznacz: ${goal.name}`}
+                    disabled={!date}
+                    onClick={() => date && change(goal, 1, date)}
+                  />
+                ))}
+                {missing === 0 && date && (
+                  <button
+                    type="button"
+                    className="box is-add"
+                    aria-label={`Dodatkowe odznaczenie: ${goal.name}`}
+                    onClick={() => change(goal, 1, date)}
+                  >
+                    <Icon name="plus" />
+                  </button>
+                )}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      {isThisWeek && <AddButton label="Dodaj cel tygodniowy" onClick={() => setEditing('new')} />}
+
+      {editing && (
+        <WeeklyGoalDialog
+          goal={editing === 'new' ? null : editing}
+          today={today}
+          onClose={() => setEditing(null)}
+        />
+      )}
+    </>
+  );
+}
+
+function WeeklyGoalDialog(props: { goal: WeeklyGoal | null; today: DateStr; onClose: () => void }) {
+  const { goal, today } = props;
+  const { store, data } = useStore();
+  const thisWeek = weekStartOf(today);
+  const initialTarget = goal ? targetInWeek(goal, thisWeek) : 3;
+  const [name, setName] = useState(goal?.name ?? '');
+  const [target, setTarget] = useState(initialTarget);
+  const hasTicks = goal !== null && ticksInWeek(data.days, goal.id, thisWeek).length > 0;
+
+  const save = () => {
+    const trimmed = name.trim();
+    if (!goal) return store.saveWeeklyGoal(createWeeklyGoal(newId(), trimmed, target, today));
+    const renamed = { ...goal, name: trimmed };
+    store.saveWeeklyGoal(target === initialTarget ? renamed : changeTarget(renamed, target, today));
+  };
+
+  return (
+    <FormDialog
+      title={goal ? 'Edytuj cel tygodniowy' : 'Nowy cel tygodniowy'}
+      onClose={props.onClose}
+      onSubmit={save}
+      canSubmit={name.trim() !== ''}
+      footer={
+        goal &&
+        (goal.archivedFrom ? (
+          <p className="hint">Od następnego tygodnia w archiwum.</p>
+        ) : (
+          <ArchiveButton
+            hint={`Cel zniknie od ${hasTicks ? 'następnego' : 'tego'} tygodnia. Dotychczasowa historia zostanie. W aplikacji nie da się go przywrócić.`}
+            onArchive={() => store.saveWeeklyGoal(archiveWeeklyGoal(goal, today, data.days))}
+          />
+        ))
+      }
+    >
+      <NameField label="Nazwa" value={name} onChange={setName} />
+      <NumberField label="Ile razy w tygodniu" value={target} min={1} max={MAX_WEEKLY_TARGET} onChange={setTarget} />
+      {goal && <p className="hint">Nowa liczba obowiązuje od tego tygodnia. Wcześniejsze zostają bez zmian.</p>}
+    </FormDialog>
+  );
+}

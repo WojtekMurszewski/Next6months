@@ -1,0 +1,80 @@
+# Next6months
+
+Mobilna aplikacja (PWA) do celów rocznych, celów tygodniowych, nawyków dziennych i notatek.
+Interfejs po polsku. Ze mną rozmawiaj po polsku; kod i nazwy w kodzie po angielsku.
+
+## Jak pracujemy
+- Buduj etapami (lista na końcu). Przed każdym etapem pokaż krótki plan i poczekaj na akceptację.
+- Po etapie uruchom testy i build, napisz, jak sprawdzić efekt na telefonie, i zaproponuj commit.
+- Nie dodawaj funkcji spoza tego pliku bez pytania.
+- Prowadź mnie krok po kroku przez czynności w konsoli Firebase i na GitHubie.
+
+## Stack
+- React, TypeScript, Vite
+- Firebase: Authentication (Google), Cloud Firestore, Hosting. Tylko darmowy plan Spark.
+- vite-plugin-pwa; trwała pamięć lokalna Firestore (offline)
+- Vitest dla logiki dat, postępu i serii
+
+## Wygląd
+- Najpierw telefon (szerokość 360–430 px, Android). Na szerszym ekranie wyśrodkowana kolumna.
+- Dolny pasek: Rok, Dziś, Tydzień, Podsumowanie. Start zawsze na "Dziś".
+- Prawy górny róg: przełącznik jasny/ciemny, zapamiętywany; domyślnie jak w systemie.
+- Cele dotykowe min. 44 px.
+- Inspiracje: pasek dni z ptaszkami jak w Fitatu, siatka kratek jak w Strive. Nie kopiuj ich logo ani grafik.
+
+## Ekrany
+### Dziś
+- Pasek tygodnia (pn–nd): zielony ptaszek = wszystkie zaplanowane nawyki, obwódka = część, puste = nic.
+- Nawyki: codziennie lub w wybrane dni tygodnia. Dodawanie, edycja, archiwizacja.
+- Na dole notatka do wybranego dnia.
+
+### Tydzień
+- Cele "X razy w tygodniu" (np. siłownia 4, bieganie 3), X pól do odznaczenia.
+- Można odznaczyć kilka razy, także tego samego dnia. Każde odznaczenie ma datę.
+- Pasek postępu przy każdym celu i jeden dla całego tygodnia. Nadwyżka nie podnosi postępu ponad 100%.
+- Tydzień od poniedziałku.
+
+### Rok
+- Cele na rok kalendarzowy, wybór roku (start: 2026 i 2027).
+- Cel ma liczbę powtórzeń 1–100 (np. "Wejść na Rysy" = 1, "Przeczytać 6 książek" = 6).
+- Każde odznaczenie ma datę (domyślnie dziś, edytowalna).
+- Do ok. 12 powtórzeń osobne pola, powyżej licznik z plusem i minusem. Zawsze pasek postępu.
+
+### Podsumowanie
+- Wybór miesiąca. Siatka kratek dla wszystkich nawyków albo jednego.
+- Procent wykonania, obecna i najdłuższa seria, porównanie z poprzednim miesiącem, postęp celów rocznych.
+- "Pobierz raport": obraz PNG miesiąca (nazwa, kratki, statystyki, cele tygodniowe i roczne). Bez treści notatek.
+
+## Zasady (pokryj testami)
+- Daty jako lokalne "YYYY-MM-DD". Nie używaj toISOString() do wyznaczania dnia.
+- Edycja: dziś i 3 poprzednie dni (nawyki, cele tygodniowe, notatki). Starsze tylko do odczytu, przyszłe zablokowane.
+- Data sukcesu celu rocznego: dowolna w roku celu, nie późniejsza niż dziś.
+- Zmiana lub archiwizacja celu i nawyku nie zmienia historii (pola activeFrom / archivedFrom; zmiana harmonogramu lub X obowiązuje od teraz).
+- Dzień bez zaplanowanych nawyków nie przerywa serii i nie liczy się do procentu.
+- Dzisiejszy, jeszcze niedokończony dzień nie przerywa serii.
+
+## Logowanie i tryb gościa
+- Ekran startowy bez sesji: "Zaloguj przez Google" i "Wejdź jako gość".
+- Gość: przykładowe dane w pamięci, można klikać i pisać, nic się nie zapisuje (żadnego Firestore ani localStorage dla danych). Widoczny baner.
+- Zapisywać może tylko właściciel. Inne konto Google widzi komunikat i tryb gościa.
+- Logowanie: zacznij od signInWithPopup i sprawdź je w zainstalowanej PWA na Androidzie.
+
+## Model danych (Firestore)
+- users/{uid}/habits/{id}: name, schedule (historia z datą obowiązywania), activeFrom, archivedFrom?
+- users/{uid}/weeklyGoals/{id}: name, targets (historia z datą), activeFrom, archivedFrom?
+- users/{uid}/yearGoals/{id}: year, title, target, entries [{id, date}]
+- users/{uid}/days/{YYYY-MM-DD}: habits {habitId: true}, weekly {goalId: liczba}, note
+- allowed/{uid}: dokument dodawany ręcznie w konsoli Firebase (lista właścicieli)
+
+## Bezpieczeństwo
+- Reguły Firestore: odczyt i zapis users/{uid}/** tylko gdy request.auth.uid == uid i istnieje allowed/{uid}.
+- allowed/**: aplikacja może czytać tylko własny dokument, nikt nie może zapisywać.
+- Wszystko inne zablokowane. Przetestuj reguły w emulatorze.
+- Repozytorium będzie publiczne: żadnych kluczy prywatnych, kont usługowych, mojego e-maila ani eksportu danych. Konfigurację webową trzymaj w .env.local, dodaj .env.example.
+
+## Etapy
+1. Szkielet, motywy, cztery ekrany w trybie gościa z przykładowymi danymi. Testy logiki.
+2. Logowanie Google, Firestore, reguły, lista dozwolonych.
+3. Statystyki i raport PNG.
+4. PWA (ikona, offline), Firebase Hosting, README ze zrzutami z trybu gościa.
+5. Później, nie teraz: powiadomienia.

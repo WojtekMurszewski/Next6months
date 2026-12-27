@@ -1,0 +1,55 @@
+import { describe, expect, it } from 'vitest';
+import { archiveHabit, createHabit } from './habits';
+import { completion, streaks } from './stats';
+import type { Days } from './types';
+
+const EVERY_DAY = [0, 1, 2, 3, 4, 5, 6];
+const today = '2026-12-24'; // Thursday
+const daily = createHabit('a', 'a', EVERY_DAY, '2026-12-18');
+const daysWith = (id: string, ...dates: string[]): Days =>
+  Object.fromEntries(dates.map((d) => [d, { habits: { [id]: true as const }, weekly: {}, note: '' }]));
+
+describe('streaks', () => {
+  it('are not broken by an unfinished today', () => {
+    const days = daysWith('a', '2026-12-22', '2026-12-23');
+    expect(streaks([daily], days, today)).toEqual({ current: 2, longest: 2 });
+  });
+  it('include today once it is done', () => {
+    const days = daysWith('a', '2026-12-22', '2026-12-23', today);
+    expect(streaks([daily], days, today).current).toBe(3);
+  });
+  it('are broken by a missed past day', () => {
+    const days = daysWith('a', '2026-12-18', '2026-12-19', '2026-12-20', '2026-12-22');
+    expect(streaks([daily], days, today)).toEqual({ current: 0, longest: 3 });
+  });
+  it('skip days with nothing planned', () => {
+    const mondays = createHabit('a', 'a', [0], '2026-12-01');
+    const days = daysWith('a', '2026-12-07', '2026-12-14', '2026-12-21');
+    expect(streaks([mondays], days, today)).toEqual({ current: 3, longest: 3 });
+  });
+  it('need every planned habit when counted together', () => {
+    const other = createHabit('b', 'b', EVERY_DAY, '2026-12-23');
+    const days = daysWith('a', '2026-12-21', '2026-12-22', '2026-12-23');
+    expect(streaks([daily, other], days, today)).toEqual({ current: 0, longest: 2 });
+  });
+  it('are 0 without habits', () => {
+    expect(streaks([], {}, today)).toEqual({ current: 0, longest: 0 });
+  });
+});
+
+describe('completion', () => {
+  it('ignores days that are not planned, in the future or still in progress', () => {
+    const dates = ['2026-12-17', '2026-12-22', '2026-12-23', today, '2026-12-25'];
+    expect(completion([daily], daysWith('a', '2026-12-22'), dates, today)).toBe(0.5);
+  });
+  it('counts today when it is done', () => {
+    expect(completion([daily], daysWith('a', today), ['2026-12-23', today], today)).toBe(0.5);
+  });
+  it('is null when nothing was planned', () => {
+    expect(completion([daily], {}, ['2026-12-01'], today)).toBeNull();
+  });
+  it('keeps past days of an archived habit', () => {
+    const archived = archiveHabit(daily, today, false);
+    expect(completion([archived], daysWith('a', '2026-12-23'), ['2026-12-23', today], today)).toBe(1);
+  });
+});

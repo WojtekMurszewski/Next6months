@@ -1,0 +1,14 @@
+node_modules
+dist
+*.log
+.env
+.env.*
+!.env.example
+.firebase
+.vite
+coverage
+.DS_Store
+# service accounts / data exports
+*serviceAccount*.json
+*-export*.json
+.claude/settings.local.json

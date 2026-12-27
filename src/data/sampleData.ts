@@ -1,0 +1,86 @@
+import { addDays, weekStartOf, weekdayOf, yearOf } from '../logic/dates';
+import { isPlannedOn } from '../logic/habits';
+import type { AppData, DateStr, Days, Habit, WeeklyGoal, YearGoal } from '../logic/types';
+
+const HISTORY_DAYS = 80;
+const EVERY_DAY = [0, 1, 2, 3, 4, 5, 6];
+
+/** Example data for guest mode, placed relative to today. The same day always gives the same data. */
+export function createSampleData(today: DateStr): AppData {
+  const start = weekStartOf(addDays(today, -HISTORY_DAYS));
+  const habits: Habit[] = [
+    habit('water', 'Wypić 2 litry wody', EVERY_DAY, start),
+    habit('reading', 'Czytać 20 minut', EVERY_DAY, start),
+    habit('english', 'Angielski', [0, 1, 2, 3, 4], start),
+    habit('stretching', 'Rozciąganie', [0, 2, 4, 6], addDays(start, 21)),
+    { ...habit('sweets', 'Dzień bez słodyczy', EVERY_DAY, start), archivedFrom: addDays(today, -20) },
+  ];
+  const weeklyGoals: WeeklyGoal[] = [
+    { id: 'gym', name: 'Siłownia', targets: [{ from: start, target: 4 }], activeFrom: start },
+    {
+      id: 'running',
+      name: 'Bieganie',
+      targets: [
+        { from: start, target: 2 },
+        { from: weekStartOf(addDays(today, -28)), target: 3 },
+      ],
+      activeFrom: start,
+    },
+    { id: 'family', name: 'Telefon do rodziców', targets: [{ from: start, target: 1 }], activeFrom: start },
+  ];
+
+  const days: Days = {};
+  for (let date = start, i = 0; date <= today; date = addDays(date, 1), i++) {
+    const age = HISTORY_DAYS - i;
+    const day: Days[string] = { habits: {}, weekly: {}, note: '' };
+    habits.forEach((h, index) => {
+      if (isPlannedOn(h, date) && isSampleDone(date, today, i, index)) day.habits[h.id] = true;
+    });
+    const weekday = weekdayOf(date);
+    if ([0, 1, 3, 5].includes(weekday) && age % 11 !== 0) day.weekly.gym = 1;
+    if ([2, 6].includes(weekday)) day.weekly.running = 1;
+    if (weekday === 6) day.weekly.family = 1;
+    days[date] = day;
+  }
+  days[addDays(today, -1)]!.note = 'Dobry dzień. Trening rano, wieczorem dwa rozdziały książki.';
+  days[addDays(today, -2)]!.note = 'Mało snu, ale plan prawie zrobiony.';
+
+  return { habits, weeklyGoals, yearGoals: sampleYearGoals(today), days };
+}
+
+function habit(id: string, name: string, days: number[], from: DateStr): Habit {
+  return { id, name, schedule: [{ from, days }], activeFrom: from };
+}
+
+function isSampleDone(date: DateStr, today: DateStr, i: number, index: number): boolean {
+  if (date === today) return index === 0;
+  if (date === addDays(today, -1)) return true;
+  if (date === addDays(today, -2)) return index !== 1;
+  // Fixed pseudo-random pattern, about 80% done.
+  return (i * 37 + index * 53 + i * index * 17) % 100 < 80;
+}
+
+function sampleYearGoals(today: DateStr): YearGoal[] {
+  const year = yearOf(today);
+  const yearStart = `${year}-01-01`;
+  let elapsed = 0;
+  while (addDays(yearStart, elapsed) < today) elapsed++;
+  const goal = (id: string, title: string, target: number, done: number, goalYear = year) => ({
+    id,
+    year: goalYear,
+    title,
+    target,
+    entries: Array.from({ length: done }, (_, i) => ({
+      id: `${id}-${i}`,
+      date: addDays(yearStart, Math.floor((elapsed * (i + 1)) / (done + 1))),
+    })),
+  });
+  return [
+    goal('rysy', 'Wejść na Rysy', 1, 1),
+    goal('books', 'Przeczytać 6 książek', 6, 4),
+    goal('cities', 'Odwiedzić 3 nowe miasta', 3, 2),
+    goal('pool', 'Basen 40 razy', 40, 27),
+    goal('half', 'Przebiec półmaraton', 1, 0, year + 1),
+    goal('books-next', 'Przeczytać 12 książek', 12, 0, year + 1),
+  ];
+}
