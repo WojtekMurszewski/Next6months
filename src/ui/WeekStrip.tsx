@@ -3,6 +3,7 @@ import {
 } from 'react';
 import { addDays, weekDays } from '../logic/dates';
 import type { DateStr } from '../logic/types';
+import { Icon } from './components';
 import { monthTitle, weekTitle } from './format';
 
 /** Weeks that can be reached in each direction: about 50 years. */
@@ -23,7 +24,7 @@ const widthOf = (el: HTMLElement) => el.getBoundingClientRect().width;
 
 /**
  * Seven days side by side, swiped to earlier and later weeks. Touch uses the browser's own
- * scrolling with snap points; mouse dragging and the arrow keys are added here. Belongs in the
+ * scrolling with snap points; mouse dragging, arrow keys and arrow buttons are added here. Belongs in the
  * header, where the month takes the place of the app's name while the strip moves.
  */
 export function WeekStrip(props: {
@@ -111,14 +112,18 @@ export function WeekStrip(props: {
     monthTimer.current = setTimeout(() => (isResting() ? setMoving(false) : hideMonthSoon()), MONTH_MS);
   };
 
+  const moveBy = (weeks: number) => {
+    scrollToWeek((heading.current ?? nearest()) + weeks);
+    settleSoon();
+  };
+
   const onKeyDown = (e: KeyboardEvent) => {
     const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
     if (!step) return;
     e.preventDefault();
     // The focused day is about to leave the screen.
     ref.current!.focus({ preventScroll: true });
-    scrollToWeek((heading.current ?? nearest()) + step);
-    settleSoon();
+    moveBy(step);
   };
 
   const onPointerDown = (e: PointerEvent) => {
@@ -157,37 +162,45 @@ export function WeekStrip(props: {
       <p className={moving ? 'week-month is-shown' : 'week-month'} aria-hidden="true">
         {monthTitle(startOf(center).slice(0, 7))}
       </p>
-      <div
-        ref={ref}
-        className="week-strip"
-        role="group"
-        aria-label="Dni tygodnia. Strzałki w lewo i w prawo zmieniają tydzień."
-        tabIndex={0}
-        onScroll={() => {
-          setCenter(nearest());
-          if (!isResting()) setMoving(true);
-          hideMonthSoon();
-          settleSoon();
-        }}
-        onKeyDown={onKeyDown}
-        onWheel={() => (heading.current = null)}
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={onPointerEnd}
-        onPointerCancel={onPointerEnd}
-        onClickCapture={(e) => {
-          if (suppressClick.current) e.stopPropagation();
-          suppressClick.current = false;
-        }}
-      >
-        <div className="week-track" style={{ width: `${COUNT * 100}%` }}>
-          <div style={{ flex: 'none', width: `${(first / COUNT) * 100}%` }} />
-          {Array.from({ length: 2 * NEARBY + 1 }, (_, i) => first + i).map((week) => (
-            <div key={week} className="week-page" style={{ width: `${100 / COUNT}%` }} inert={week !== center}>
-              {weekDays(startOf(week)).map(props.renderDay)}
-            </div>
-          ))}
+      <div className="week-row">
+        <button type="button" className="week-arrow" aria-label="Poprzedni tydzień" onClick={() => moveBy(-1)}>
+          <Icon name="prev" />
+        </button>
+        <div
+          ref={ref}
+          className="week-strip"
+          role="group"
+          aria-label="Dni tygodnia. Strzałki w lewo i w prawo zmieniają tydzień."
+          tabIndex={0}
+          onScroll={() => {
+            setCenter(nearest());
+            if (!isResting()) setMoving(true);
+            hideMonthSoon();
+            settleSoon();
+          }}
+          onKeyDown={onKeyDown}
+          onWheel={() => (heading.current = null)}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerEnd}
+          onPointerCancel={onPointerEnd}
+          onClickCapture={(e) => {
+            if (suppressClick.current) e.stopPropagation();
+            suppressClick.current = false;
+          }}
+        >
+          <div className="week-track" style={{ width: `${COUNT * 100}%` }}>
+            <div style={{ flex: 'none', width: `${(first / COUNT) * 100}%` }} />
+            {Array.from({ length: 2 * NEARBY + 1 }, (_, i) => first + i).map((week) => (
+              <div key={week} className="week-page" style={{ width: `${100 / COUNT}%` }} inert={week !== center}>
+                {weekDays(startOf(week)).map(props.renderDay)}
+              </div>
+            ))}
+          </div>
         </div>
+        <button type="button" className="week-arrow" aria-label="Następny tydzień" onClick={() => moveBy(1)}>
+          <Icon name="next" />
+        </button>
       </div>
       <p className="visually-hidden" aria-live="polite">{weekTitle(startOf(settledWeek))}</p>
     </>

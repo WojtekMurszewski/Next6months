@@ -5,8 +5,8 @@ import { reorder } from '../logic/order';
 import type { DateStr, YearGoal, YearGoalEntry } from '../logic/types';
 import { progress } from '../logic/weekly';
 import {
-  MAX_BOXES, MAX_YEAR_TARGET, addEntry, availableYears, changeEntryDate, clampYearTarget, entryDateRange,
-  isCompleted, isValidEntryDate, removeEntry,
+  MAX_BOXES, MAX_YEAR_TARGET, availableYears, clampYearTarget, entryDateRange, isCompleted, isValidEntryDate,
+  newEntry, removeEntry, saveEntry,
 } from '../logic/yearly';
 import { AppearancePicker, ItemIcon } from '../ui/AppearancePicker';
 import { appearanceOf, tint } from '../ui/appearance';
@@ -29,6 +29,10 @@ export function YearScreen({ today }: { today: DateStr }) {
   const completed = goals.filter(isCompleted);
   const started = entryDateRange(year, today) !== null;
 
+  const addTick = (goal: YearGoal) => {
+    const entry = newEntry(goal, newId(), today);
+    if (entry) setOpenEntry({ goal, entry });
+  };
   const goalTint = (goal: YearGoal) => tint(appearanceOf(goal, 'year').color);
   const renderGoal = (goal: YearGoal) => (
     <>
@@ -50,15 +54,18 @@ export function YearScreen({ today }: { today: DateStr }) {
         <Boxes
           goal={goal}
           disabled={!started}
-          onAdd={() => store.saveYearGoal(addEntry(goal, newId(), today))}
+          onAdd={() => addTick(goal)}
           onOpen={(entry) => setOpenEntry({ goal, entry })}
         />
       ) : (
         <Counter
           goal={goal}
           disabled={!started}
-          onAdd={() => store.saveYearGoal(addEntry(goal, newId(), today))}
-          onRemove={(id) => store.saveYearGoal(removeEntry(goal, id))}
+          onAdd={() => addTick(goal)}
+          onRemove={(entry) =>
+            // A note is not thrown away by a single tap.
+            entry.note ? setOpenEntry({ goal, entry }) : store.saveYearGoal(removeEntry(goal, entry.id))
+          }
           onOpen={(entry) => setOpenEntry({ goal, entry })}
         />
       )}
@@ -116,6 +123,7 @@ export function YearScreen({ today }: { today: DateStr }) {
         <YearGoalDialog
           goal={editing === 'new' ? null : editing}
           year={year}
+          today={today}
           onClose={() => setEditing(null)}
         />
       )}
@@ -136,7 +144,7 @@ function EntryBox({ goal, entry, onOpen }: Pick<EntriesProps, 'goal' | 'onOpen'>
     <button
       type="button"
       className="box is-done"
-      aria-label={`${goal.title}, ${longDate(entry.date)}. Zmień datę lub usuń`}
+      aria-label={`${goal.title}, ${longDate(entry.date)}${entry.note ? `, ${entry.note}` : ''}. Zmień lub usuń`}
       onClick={() => onOpen(entry)}
     >
       <Icon name="check" />
@@ -165,7 +173,7 @@ function Boxes({ goal, disabled, onAdd, onOpen }: EntriesProps) {
   );
 }
 
-function Counter(props: EntriesProps & { onRemove: (id: string) => void }) {
+function Counter(props: EntriesProps & { onRemove: (entry: YearGoalEntry) => void }) {
   const { goal, disabled } = props;
   const last = goal.entries.at(-1);
   return (
@@ -175,7 +183,7 @@ function Counter(props: EntriesProps & { onRemove: (id: string) => void }) {
           icon="minus"
           label={`Usuń ostatnie odznaczenie: ${goal.title}`}
           disabled={!last}
-          onClick={() => last && props.onRemove(last.id)}
+          onClick={() => last && props.onRemove(last)}
         />
         <output>{goal.entries.length}</output>
         <IconButton
@@ -199,19 +207,24 @@ function Counter(props: EntriesProps & { onRemove: (id: string) => void }) {
   );
 }
 
+/** Asks for the date and an optional note of a new tick, or changes an existing one. */
 function EntryDialog(props: { goal: YearGoal; entry: YearGoalEntry; today: DateStr; onClose: () => void }) {
-  const { goal, entry, today } = props;
+  const { entry, today } = props;
   const { store } = useStore();
+  const goal = store.getData().yearGoals.find((g) => g.id === props.goal.id) ?? props.goal;
+  const [isNew] = useState(() => !goal.entries.some((e) => e.id === entry.id));
   const [date, setDate] = useState(entry.date);
+  const [note, setNote] = useState(entry.note ?? '');
   const range = entryDateRange(goal.year, today);
   const valid = isValidEntryDate(date, goal.year, today);
   return (
     <FormDialog
       title={goal.title}
       onClose={props.onClose}
-      onSubmit={() => store.saveYearGoal(changeEntryDate(goal, entry.id, date, today))}
+      onSubmit={() => store.saveYearGoal(saveEntry(goal, { id: entry.id, date, note }, today))}
       canSubmit={valid}
-      footer={
+      submitLabel={isNew ? 'Odznacz' : 'Zapisz'}
+      footer={!isNew && (
         <button
           type="button"
           className="button danger"
@@ -222,58 +235,85 @@ function EntryDialog(props: { goal: YearGoal; entry: YearGoalEntry; today: DateS
         >
           Usuń odznaczenie
         </button>
-      }
+      )}
     >
       <label className="field">
         <span>Data</span>
         <input type="date" value={date} min={range?.min} max={range?.max} onChange={(e) => setDate(e.target.value)} />
       </label>
       {!valid && <p className="error">Wybierz dzień z {goal.year} roku, nie późniejszy niż dziś.</p>}
+      <label className="field">
+        <span>Notatka (nieobowiązkowa)</span>
+        <textarea rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
+      </label>
     </FormDialog>
   );
 }
 
-function YearGoalDialog(props: { goal: YearGoal | null; year: number; onClose: () => void }) {
-  const { goal, year } = props;
-  const { store } = useStore();
+function YearGoalDialog(props: { goal: YearGoal | null; year: number; today: DateStr; onClose: () => void }) {
+  const { year } = props;
+  const { store, data } = useStore();
+  // Ticks can change while the editor is open, so always start from the latest version.
+  const goal = data.yearGoals.find((g) => g.id === props.goal?.id) ?? props.goal;
+  const [openEntry, setOpenEntry] = useState<YearGoalEntry | null>(null);
   const entries = goal?.entries.length ?? 0;
   const [title, setTitle] = useState(goal?.title ?? '');
   const [target, setTarget] = useState(goal?.target ?? 1);
   const [look, setLook] = useState(() => appearanceOf(goal, 'year'));
   return (
-    <EditorScreen
-      label={goal ? 'Edytuj cel roczny' : 'Utwórz cel roczny'}
-      isNew={!goal}
-      subtitle={`Cel na ${year}`}
-      onClose={props.onClose}
-      onSubmit={() =>
-        store.saveYearGoal({
-          ...(goal ?? { id: newId(), year, entries: [] }),
-          ...look,
-          title: title.trim(),
-          target: clampYearTarget(target, entries),
-        })
-      }
-      canSubmit={title.trim() !== ''}
-    >
-      <NameField label="Nazwa" value={title} onChange={setTitle} />
-      <AppearancePicker value={look} onChange={setLook} />
-      <NumberField
-        label="Liczba powtórzeń (1–100)"
-        value={target}
-        min={Math.max(1, entries)}
-        max={MAX_YEAR_TARGET}
-        onChange={setTarget}
-      />
-      {entries > 1 && <p className="hint">Nie mniej niż {entries}, bo tyle jest już odznaczeń.</p>}
-      {goal && (
-        <ConfirmButton
-          label="Usuń cel"
-          confirmLabel="Tak, usuń na zawsze"
-          hint="Cel zniknie razem ze wszystkimi odznaczeniami. Tego nie da się cofnąć."
-          onConfirm={() => store.deleteYearGoal(goal.id)}
+    <>
+      <EditorScreen
+        label={goal ? 'Edytuj cel roczny' : 'Utwórz cel roczny'}
+        isNew={!goal}
+        subtitle={`Cel na ${year}`}
+        onClose={props.onClose}
+        onSubmit={() =>
+          store.saveYearGoal({
+            ...(goal ?? { id: newId(), year, entries: [] }),
+            ...look,
+            title: title.trim(),
+            target: clampYearTarget(target, entries),
+          })
+        }
+        canSubmit={title.trim() !== ''}
+      >
+        <NameField label="Nazwa" value={title} onChange={setTitle} />
+        <AppearancePicker value={look} onChange={setLook} />
+        <NumberField
+          label="Liczba powtórzeń (1–100)"
+          value={target}
+          min={Math.max(1, entries)}
+          max={MAX_YEAR_TARGET}
+          onChange={setTarget}
         />
+        {entries > 1 && <p className="hint">Nie mniej niż {entries}, bo tyle jest już odznaczeń.</p>}
+        {goal && goal.entries.length > 0 && (
+          <fieldset className="field">
+            <legend>Odznaczenia</legend>
+            <ul className="list">
+              {goal.entries.map((entry) => (
+                <li key={entry.id}>
+                  <button type="button" className="entry" onClick={() => setOpenEntry(entry)}>
+                    <time dateTime={entry.date}>{shortDate(entry.date)}</time>
+                    <span className={entry.note ? undefined : 'is-empty'}>{entry.note ?? 'Bez notatki'}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </fieldset>
+        )}
+        {goal && (
+          <ConfirmButton
+            label="Usuń cel"
+            confirmLabel="Tak, usuń na zawsze"
+            hint="Cel zniknie razem ze wszystkimi odznaczeniami. Tego nie da się cofnąć."
+            onConfirm={() => store.deleteYearGoal(goal.id)}
+          />
+        )}
+      </EditorScreen>
+      {goal && openEntry && (
+        <EntryDialog goal={goal} entry={openEntry} today={props.today} onClose={() => setOpenEntry(null)} />
       )}
-    </EditorScreen>
+    </>
   );
 }

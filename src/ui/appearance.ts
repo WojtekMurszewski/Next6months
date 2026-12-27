@@ -4,7 +4,7 @@ import {
   Phone, PiggyBank, Pill, Plane, Sprout, Trophy, Users, Waves, type LucideIcon,
 } from 'lucide-react';
 import type { CSSProperties } from 'react';
-import { contrast, hexToHsv, parseHex, readableOn, textOn } from '../logic/color';
+import { contrast, hexToHsv, mix, parseHex, readableOn, textOn } from '../logic/color';
 import { DEFAULT_PALETTE } from '../logic/palette';
 
 /** Keys are stored in the database: labels and drawings may change, keys may not. */
@@ -126,6 +126,17 @@ export const accentHex = (saved: string): string =>
   Object.hasOwn(ACCENTS, saved) ? ACCENTS[saved as AccentKey].hex : (parseHex(saved) ?? ACCENTS.green.hex);
 
 /**
+ * Background of today in the header: a clearly lighter shade of the app colour. Where that would
+ * not show (white) or would hide the text (some dark colours), a darker one.
+ */
+function todayShade(fill: string, onFill: string): string {
+  const options = [
+    mix(fill, '#ffffff', 0.38), mix(fill, '#ffffff', 0.2), mix(fill, '#000000', 0.12), mix(fill, '#000000', 0.35),
+  ];
+  return options.find((c) => contrast(c, onFill) >= 4.5 && contrast(c, fill) >= 1.15) ?? fill;
+}
+
+/**
  * The app's own colour in one theme: "fill" is exact, for buttons and selections. "accent" is
  * also used for small text, so it needs more contrast than an item's ink.
  */
@@ -138,7 +149,15 @@ export function accentShades(saved: string, theme: 'light' | 'dark') {
     blends && hexToHsv(fill).s < 0.1
       ? text
       : readableOn(readableOn(readableOn(fill, hardest), page, 4.5), surface, 4.5);
-  return { fill, onFill: textOn(fill), edge: blends ? accent : fill, accent, onAccent: textOn(accent) };
+  const onFill = textOn(fill);
+  return {
+    fill,
+    onFill,
+    today: todayShade(fill, onFill),
+    edge: blends ? accent : fill,
+    accent,
+    onAccent: textOn(accent),
+  };
 }
 
 /** Use together with className "tinted": everything inside takes this colour. */

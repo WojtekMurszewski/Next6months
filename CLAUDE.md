@@ -48,7 +48,7 @@ Interfejs po polsku. Ze mną rozmawiaj po polsku; kod i nazwy w kodzie po angiel
 
 ## Ekrany
 ### Dziś
-- Pasek tygodnia (pn–nd) przesuwa się palcem między tygodniami, także w przyszłość; bez strzałek i bez przycisku powrotu. Miesiąc („Grudzień 2026”) pojawia się tylko podczas przesuwania, płynnie w miejscu nazwy aplikacji i serii, i znika pół sekundy po zatrzymaniu. Samo przesuwanie nie zmienia wybranego dnia. Przyszły dzień pokazuje plan bez możliwości odznaczania.
+- Pasek tygodnia (pn–nd) przesuwa się palcem między tygodniami, także w przyszłość, albo małymi strzałkami po bokach; bez przycisku powrotu. Dni tygodnia wielkimi literami (PN, WT…) czcionką Sora (plik w projekcie), bez pogrubień. Dzisiejszy dzień ma jaśniejsze tło, wybrany dzień odwrócone kolory. Miesiąc („Grudzień 2026”) pojawia się tylko podczas przesuwania, płynnie w miejscu nazwy aplikacji i serii, i znika pół sekundy po zatrzymaniu. Samo przesuwanie nie zmienia wybranego dnia. Przyszły dzień pokazuje plan bez możliwości odznaczania.
 - Znaczenie kółek: ptaszek = wszystkie zaplanowane nawyki, obwódka = część, puste = nic.
 - Nawyki: codziennie lub w wybrane dni tygodnia. Dodawanie, edycja, archiwizacja.
 - Na dole notatka do wybranego dnia.
@@ -62,13 +62,13 @@ Interfejs po polsku. Ze mną rozmawiaj po polsku; kod i nazwy w kodzie po angiel
 ### Rok
 - Cele na rok kalendarzowy, wybór roku (start: 2026 i 2027).
 - Cel ma liczbę powtórzeń 1–100 (np. "Wejść na Rysy" = 1, "Przeczytać 6 książek" = 6).
-- Każde odznaczenie ma datę (domyślnie dziś, edytowalna).
+- Każde odznaczenie ma datę (domyślnie dziś, edytowalna) i nieobowiązkową notatkę (np. tytuł książki). Odznaczenie otwiera okno z datą i notatką; zapisuje dopiero „Odznacz”. W edycji celu jest lista odznaczeń z datami i notatkami, dotknięcie pozwala zmienić lub usunąć.
 - Do ok. 12 powtórzeń osobne pola, powyżej licznik z plusem i minusem. Zawsze pasek postępu.
 
 ### Podsumowanie
 - Wybór miesiąca. Siatka kratek dla wszystkich nawyków albo jednego.
 - Procent wykonania, obecna i najdłuższa seria, porównanie z poprzednim miesiącem, postęp celów rocznych.
-- "Pobierz raport": obraz PNG miesiąca (nazwa, kratki, statystyki, cele tygodniowe i roczne). Bez treści notatek.
+- "Pobierz raport": obraz PNG miesiąca (nazwa, kratki, statystyki, cele tygodniowe i roczne). Bez treści notatek, także tych przy celach rocznych.
 
 ## Zasady (pokryj testami)
 - Daty jako lokalne "YYYY-MM-DD". Nie używaj toISOString() do wyznaczania dnia.
@@ -91,7 +91,7 @@ Interfejs po polsku. Ze mną rozmawiaj po polsku; kod i nazwy w kodzie po angiel
 ## Model danych (Firestore)
 - users/{uid}/habits/{id}: name, icon?, color?, order?, schedule (historia z datą obowiązywania), activeFrom, archivedFrom?
 - users/{uid}/weeklyGoals/{id}: name, icon?, color?, order?, targets (historia z datą), activeFrom, archivedFrom?
-- users/{uid}/yearGoals/{id}: year, title, icon?, color?, order?, target, entries [{id, date}]
+- users/{uid}/yearGoals/{id}: year, title, icon?, color?, order?, target, entries [{id, date, note?}]
 - users/{uid}/days/{YYYY-MM-DD}: habits {habitId: true}, weekly {goalId: liczba}, note
 - users/{uid}/settings/palette: colors ["#rrggbb"] (brak dokumentu = paleta domyślna)
 - users/{uid}/settings/appearance: accent, nazwa koloru albo "#rrggbb" (brak = zielony)

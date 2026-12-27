@@ -47,6 +47,8 @@ export interface WeeklyGoal {
 export interface YearGoalEntry {
   id: string;
   date: DateStr;
+  /** E.g. the title of the book; missing when empty. */
+  note?: string;
 }
 
 export interface YearGoal {

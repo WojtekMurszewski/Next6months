@@ -1,5 +1,5 @@
 import { isValidDate, yearOf } from './dates';
-import type { DateStr, YearGoal } from './types';
+import type { DateStr, YearGoal, YearGoalEntry } from './types';
 
 export const MAX_YEAR_TARGET = 100;
 /** Up to this many repetitions are shown as separate boxes. */
@@ -23,22 +23,24 @@ export function entryDateRange(year: number, today: DateStr) {
   return { min, max: today < end ? today : end };
 }
 
-export function addEntry(goal: YearGoal, id: string, today: DateStr): YearGoal {
+/** A tick to be filled in and saved, dated today or on the last day of a past year. */
+export function newEntry(goal: YearGoal, id: string, today: DateStr): YearGoalEntry | null {
   const range = entryDateRange(goal.year, today);
-  if (!range || goal.entries.length >= goal.target) return goal;
-  return { ...goal, entries: sortEntries([...goal.entries, { id, date: range.max }]) };
+  return range && !isCompleted(goal) ? { id, date: range.max } : null;
 }
 
-export function changeEntryDate(
-  goal: YearGoal,
-  entryId: string,
-  date: DateStr,
-  today: DateStr,
-): YearGoal {
-  if (!isValidEntryDate(date, goal.year, today)) return goal;
+/** Adds the entry, or replaces the one with the same id. Never goes above the target. */
+export function saveEntry(goal: YearGoal, entry: YearGoalEntry, today: DateStr): YearGoal {
+  const exists = goal.entries.some((e) => e.id === entry.id);
+  if (!isValidEntryDate(entry.date, goal.year, today) || (!exists && isCompleted(goal))) return goal;
+  const note = entry.note?.trim();
+  // The database does not accept undefined, so an empty note is left out.
+  const saved: YearGoalEntry = { id: entry.id, date: entry.date, ...(note && { note }) };
   return {
     ...goal,
-    entries: sortEntries(goal.entries.map((e) => (e.id === entryId ? { ...e, date } : e))),
+    entries: sortEntries(
+      exists ? goal.entries.map((e) => (e.id === entry.id ? saved : e)) : [...goal.entries, saved],
+    ),
   };
 }
 

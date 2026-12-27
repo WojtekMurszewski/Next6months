@@ -1,5 +1,8 @@
 /* Only for the app's name. Licence: fonts/righteous-LICENSE.txt */
 @font-face { font-family: Righteous; src: url('./fonts/righteous.woff2') format('woff2'); font-display: block; }
+/* Days of the week strip; the second file has the Polish letters. Licence: fonts/sora-LICENSE.txt */
+@font-face { font-family: Sora; src: url('./fonts/sora.woff2') format('woff2'); font-display: block; }
+@font-face { font-family: Sora; src: url('./fonts/sora-ext.woff2') format('woff2'); font-display: block; unicode-range: U+0100-017F; }
 
 :root {
   color-scheme: light;
@@ -188,9 +191,13 @@ nav button[aria-current] { color: var(--accent); font-weight: 700; }
 .pager { display: flex; align-items: center; justify-content: space-between; margin: 12px -8px 4px; }
 .pager h2 { text-align: center; }
 
-/* Reaches the edges of the column, so that days slide off the screen and not into a wall. */
+/* The arrows fill the side margins, which leaves each day 44 px on a 360 px screen. */
+.week-row { display: grid; grid-template-columns: 24px 1fr 24px; margin: 4px -16px 0; }
+.week-arrow { display: grid; place-items: center; min-width: 0; padding: 0; border: 0; border-radius: 10px; background: none; }
+.week-arrow .icon { width: 18px; height: 18px; stroke-width: 2.5; }
+.week-arrow:focus-visible { outline-offset: -3px; }
 .week-strip {
-  margin: 4px -16px 0;
+  min-width: 0;
   overflow: auto hidden;
   scroll-snap-type: x mandatory;
   overscroll-behavior-x: contain;
@@ -204,8 +211,6 @@ nav button[aria-current] { color: var(--accent); font-weight: 700; }
   display: grid;
   flex: none;
   grid-template-columns: repeat(7, 1fr);
-  gap: 2px;
-  padding: 0 16px;
   scroll-snap-align: start;
   scroll-snap-stop: always;
 }
@@ -229,10 +234,12 @@ nav button[aria-current] { color: var(--accent); font-weight: 700; }
   color: var(--ink);
   font-size: 0.8125rem;
 }
+.day[aria-current='date'] { background: var(--today); }
 .day[aria-pressed='true'] { --ink: var(--fill); --paper: var(--on-fill); background: var(--paper); }
 .day:disabled { opacity: 0.7; }
+/* Letter spacing also follows the last letter; the indent keeps the name centred. */
+.day-name { font: 400 0.75rem/1.5 Sora, system-ui, sans-serif; letter-spacing: 0.04em; text-indent: 0.04em; text-transform: uppercase; }
 .day-number { font-size: 0.9375rem; font-variant-numeric: tabular-nums; }
-.day.is-today .day-number { font-weight: 800; text-decoration: underline 2px; text-underline-offset: 3px; }
 .day-mark { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 20%, transparent); }
 .day-mark.all { background: var(--ink); color: var(--paper); }
 .day-mark.partial { background: none; border: 3px solid var(--ink); }
@@ -424,6 +431,21 @@ button.tile:active { transform: scale(0.9); }
 .stepper { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
 .stepper .icon-button { width: 48px; height: 48px; border: 1px solid var(--control); color: var(--accent); }
 .stepper output, .stepper input { flex: 1; min-width: 0; text-align: center; font-size: 1.25rem; font-weight: 700; }
+/* Ticks of a year goal in its editor. */
+.entry {
+  display: flex;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  text-align: left;
+}
+.entry time { flex: none; min-width: 3em; color: var(--muted); font-variant-numeric: tabular-nums; }
+.entry span { min-width: 0; overflow-wrap: anywhere; white-space: pre-line; }
+.entry .is-empty { color: var(--muted); }
 details { margin-top: 8px; }
 summary { min-height: 44px; padding: 11px 0; color: var(--muted); cursor: pointer; }
 details .boxes { margin-top: 4px; }

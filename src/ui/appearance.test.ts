@@ -28,9 +28,11 @@ describe('colours', () => {
     (['light', 'dark'] as const).map((theme) => ({ color, theme })),
   );
   it.each(accents)('$color works as the app colour in the $theme theme', ({ color, theme }) => {
-    const { fill, onFill, edge, accent, onAccent } = accentShades(color, theme);
+    const { fill, onFill, today, edge, accent, onAccent } = accentShades(color, theme);
     expect(contrast(accent, onAccent)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(fill, onFill)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(today, onFill)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(today, fill)).toBeGreaterThanOrEqual(1.15);
     expect(contrast(edge, themeColor('surface', theme))).toBeGreaterThanOrEqual(1.6);
     for (const [background, min] of [['surface', 4.5], ['bg', 4.5], ['missed', 3], ['line', 3]] as const) {
       expect(contrast(accent, themeColor(background, theme))).toBeGreaterThanOrEqual(min);

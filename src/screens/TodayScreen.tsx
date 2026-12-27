@@ -64,12 +64,13 @@ export function TodayScreen({ today }: { today: DateStr }) {
               <button
                 key={date}
                 type="button"
-                className={date === today ? 'day is-today' : 'day'}
+                className="day"
+              aria-current={date === today ? 'date' : undefined}
                 aria-pressed={date === selected}
                 aria-label={status === 'future' ? dayTitle(date) : `${dayTitle(date)}, ${STATUS_LABEL[status]}`}
                 onClick={() => select(date)}
               >
-                <span>{WEEKDAYS[weekdayOf(date)]}</span>
+                <span className="day-name">{WEEKDAYS[weekdayOf(date)]}</span>
                 <span className={`day-mark ${status}`}>{status === 'all' && <Icon name="check" />}</span>
                 <span className="day-number">{dayNumber(date)}</span>
               </button>

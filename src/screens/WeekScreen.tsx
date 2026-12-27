@@ -59,13 +59,14 @@ export function WeekScreen({ today }: { today: DateStr }) {
             <button
               key={d}
               type="button"
-              className={d === today ? 'day is-today' : 'day'}
+              className="day"
+              aria-current={d === today ? 'date' : undefined}
               aria-pressed={d === date && !isFutureWeek}
               aria-label={dayTitle(d)}
               disabled={!isEditable(d, today)}
               onClick={() => pickDate(d)}
             >
-              <span>{WEEKDAYS[weekdayOf(d)]}</span>
+              <span className="day-name">{WEEKDAYS[weekdayOf(d)]}</span>
               <span className="day-number">{dayNumber(d)}</span>
             </button>
           )}

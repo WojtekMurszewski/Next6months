@@ -19,6 +19,12 @@ const channels = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i +
 const toHex = (rgb: number[]) =>
   `#${rgb.map((c) => Math.round(c).toString(16).padStart(2, '0')).join('')}`;
 
+/** "a" with the given share (0–1) of "b" mixed in. */
+export function mix(a: string, b: string, share: number): string {
+  const other = channels(b);
+  return toHex(channels(a).map((c, i) => c + (other[i]! - c) * share));
+}
+
 export function hexToHsv(hex: string): Hsv {
   const [r, g, b] = channels(hex).map((c) => c / 255) as [number, number, number];
   const max = Math.max(r, g, b);

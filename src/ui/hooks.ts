@@ -99,6 +99,7 @@ export function useAccent(color: string, theme: Theme) {
     const variables = {
       '--fill': s.fill,
       '--on-fill': s.onFill,
+      '--today': s.today,
       '--edge': s.edge,
       '--accent': s.accent,
       '--on-accent': s.onAccent,

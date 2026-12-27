@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  addEntry, availableYears, changeEntryDate, clampYearTarget, entryDateRange, isCompleted, isValidEntryDate, removeEntry,
+  availableYears, clampYearTarget, entryDateRange, isCompleted, isValidEntryDate, newEntry, removeEntry, saveEntry,
 } from './yearly';
 import type { YearGoal } from './types';
 
@@ -18,12 +18,12 @@ describe('success date', () => {
     expect(isValidEntryDate('', 2026, today)).toBe(false);
   });
   it('defaults to today, or to the last day of a past year', () => {
-    expect(addEntry(goal(), 'e', today).entries).toEqual([{ id: 'e', date: today }]);
-    expect(addEntry(goal(), 'e', '2027-02-01').entries[0]?.date).toBe('2026-12-31');
+    expect(newEntry(goal(), 'e', today)).toEqual({ id: 'e', date: today });
+    expect(newEntry(goal(), 'e', '2027-02-01')?.date).toBe('2026-12-31');
   });
   it('is not available before the year starts', () => {
     expect(entryDateRange(2027, today)).toBeNull();
-    expect(addEntry(goal({ year: 2027 }), 'e', today).entries).toEqual([]);
+    expect(newEntry(goal({ year: 2027 }), 'e', today)).toBeNull();
     expect(entryDateRange(2027, '2027-01-01')).toEqual({ min: '2027-01-01', max: '2027-01-01' });
   });
 });
@@ -35,12 +35,24 @@ describe('entries', () => {
     expect(isCompleted(removeEntry(full, 'a'))).toBe(false);
   });
   it('stop at the target', () => {
-    expect(addEntry(full, 'c', today)).toBe(full);
+    expect(newEntry(full, 'c', today)).toBeNull();
+    expect(saveEntry(full, { id: 'c', date: today }, today)).toBe(full);
   });
   it('can be redated and removed', () => {
-    expect(changeEntryDate(full, 'a', '2026-06-01', today).entries.map((e) => e.id)).toEqual(['b', 'a']);
-    expect(changeEntryDate(full, 'a', '2027-01-01', today)).toBe(full);
+    expect(saveEntry(full, { id: 'a', date: '2026-06-01' }, today).entries.map((e) => e.id)).toEqual(['b', 'a']);
+    expect(saveEntry(full, { id: 'a', date: '2027-01-01' }, today)).toBe(full);
     expect(removeEntry(full, 'a').entries.map((e) => e.id)).toEqual(['b']);
+  });
+});
+
+describe('entry notes', () => {
+  it('are trimmed, kept when the date changes and left out when empty', () => {
+    const noted = saveEntry(goal(), { id: 'e', date: today, note: ' Lalka\n' }, today);
+    expect(noted.entries).toEqual([{ id: 'e', date: today, note: 'Lalka' }]);
+    const moved = saveEntry(noted, { ...noted.entries[0]!, date: '2026-02-01' }, today);
+    expect(moved.entries).toEqual([{ id: 'e', date: '2026-02-01', note: 'Lalka' }]);
+    const cleared = saveEntry(moved, { ...moved.entries[0]!, note: '  ' }, today);
+    expect(Object.keys(cleared.entries[0]!)).toEqual(['id', 'date']);
   });
 });
 

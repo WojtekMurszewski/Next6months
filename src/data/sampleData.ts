@@ -82,7 +82,7 @@ function sampleYearGoals(today: DateStr): YearGoal[] {
   const yearStart = `${year}-01-01`;
   let elapsed = 0;
   while (addDays(yearStart, elapsed) < today) elapsed++;
-  const goal = (id: string, title: string, target: number, done: number, goalYear = year) => ({
+  const goal = (id: string, title: string, target: number, done: number, goalYear = year, notes: string[] = []) => ({
     id,
     year: goalYear,
     title,
@@ -90,12 +90,13 @@ function sampleYearGoals(today: DateStr): YearGoal[] {
     entries: Array.from({ length: done }, (_, i) => ({
       id: `${id}-${i}`,
       date: addDays(yearStart, Math.floor((elapsed * (i + 1)) / (done + 1))),
+      ...(notes[i] && { note: notes[i] }),
     })),
   });
   return [
     { ...goal('rysy', 'Wejść na Rysy', 1, 1), icon: 'mountain', color: '#45c4d6' },
-    { ...goal('books', 'Przeczytać 6 książek', 6, 4), icon: 'book', color: '#b99bff' },
-    { ...goal('cities', 'Odwiedzić 3 nowe miasta', 3, 2), icon: 'travel', color: '#e8c34a' },
+    { ...goal('books', 'Przeczytać 6 książek', 6, 4, year, ['Lalka', 'Solaris', 'Quo vadis', 'Ferdydurke']), icon: 'book', color: '#b99bff' },
+    { ...goal('cities', 'Odwiedzić 3 nowe miasta', 3, 2, year, ['Toruń', 'Lublin']), icon: 'travel', color: '#e8c34a' },
     { ...goal('pool', 'Basen 40 razy', 40, 27), icon: 'waves', color: '#7fb0ff' },
     { ...goal('half', 'Przebiec półmaraton', 1, 0, year + 1), icon: 'trophy', color: '#ffa25c' },
     { ...goal('books-next', 'Przeczytać 12 książek', 12, 0, year + 1), icon: 'book', color: '#b99bff' },
