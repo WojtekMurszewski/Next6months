@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { addMonths, monthDays, monthOf, weekdayOf } from '../logic/dates';
 import { isActiveOn, isDone, isPlannedOn } from '../logic/habits';
 import type { DateStr, Days, Habit } from '../logic/types';
+import { ItemIcon } from '../ui/AppearancePicker';
+import { appearanceOf, tint } from '../ui/appearance';
 import { Pager } from '../ui/components';
 import { WEEKDAYS, dayNumber, dayTitle, monthTitle } from '../ui/format';
 import { useStore } from '../ui/hooks';
@@ -59,8 +61,11 @@ export function SummaryScreen({ today }: { today: DateStr }) {
           ) : (
             <ul className="list month-rows">
               {habits.map((h) => (
-                <li key={h.id}>
-                  <button type="button" onClick={() => setHabitId(h.id)}>{h.name}</button>
+                <li key={h.id} className="tinted" style={tint(appearanceOf(h, 'habit').color)}>
+                  <button type="button" onClick={() => setHabitId(h.id)}>
+                    <ItemIcon item={h} kind="habit" />
+                    <span className="name">{h.name}</span>
+                  </button>
                   <div
                     className="month-row"
                     role="img"
@@ -74,7 +79,10 @@ export function SummaryScreen({ today }: { today: DateStr }) {
               ))}
             </ul>
           )}
-          <div className="legend">
+          <div
+            className={selected ? 'legend tinted' : 'legend'}
+            style={selected && tint(appearanceOf(selected, 'habit').color)}
+          >
             <span><i className="cell done" /> zrobione</span>
             <span><i className="cell missed" /> niezrobione</span>
             <span><i className="cell off" /> bez planu</span>
@@ -87,7 +95,7 @@ export function SummaryScreen({ today }: { today: DateStr }) {
 
 function HabitCalendar(props: { habit: Habit; days: Days; dates: DateStr[]; today: DateStr }) {
   return (
-    <div className="calendar">
+    <div className="calendar tinted" style={tint(appearanceOf(props.habit, 'habit').color)}>
       {WEEKDAYS.map((d) => <span key={d} className="calendar-head">{d}</span>)}
       {props.dates.map((date, i) => {
         const state = cellState(props.habit, props.days, date, props.today);

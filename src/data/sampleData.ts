@@ -9,24 +9,38 @@ const EVERY_DAY = [0, 1, 2, 3, 4, 5, 6];
 export function createSampleData(today: DateStr): AppData {
   const start = weekStartOf(addDays(today, -HISTORY_DAYS));
   const habits: Habit[] = [
-    habit('water', 'Wypić 2 litry wody', EVERY_DAY, start),
-    habit('reading', 'Czytać 20 minut', EVERY_DAY, start),
-    habit('english', 'Angielski', [0, 1, 2, 3, 4], start),
-    habit('stretching', 'Rozciąganie', [0, 2, 4, 6], addDays(start, 21)),
-    { ...habit('sweets', 'Dzień bez słodyczy', EVERY_DAY, start), archivedFrom: addDays(today, -20) },
+    { ...habit('water', 'Wypić 2 litry wody', EVERY_DAY, start), icon: 'water', color: 'blue' },
+    { ...habit('reading', 'Czytać 20 minut', EVERY_DAY, start), icon: 'book', color: 'purple' },
+    { ...habit('english', 'Angielski', [0, 1, 2, 3, 4], start), icon: 'languages', color: 'orange' },
+    { ...habit('stretching', 'Rozciąganie', [0, 2, 4, 6], addDays(start, 21)), icon: 'calm', color: 'pink' },
+    {
+      ...habit('sweets', 'Dzień bez słodyczy', EVERY_DAY, start),
+      icon: 'apple',
+      color: 'red',
+      archivedFrom: addDays(today, -20),
+    },
   ];
   const weeklyGoals: WeeklyGoal[] = [
-    { id: 'gym', name: 'Siłownia', targets: [{ from: start, target: 4 }], activeFrom: start },
+    { id: 'gym', name: 'Siłownia', icon: 'dumbbell', color: 'green', targets: [{ from: start, target: 4 }], activeFrom: start },
     {
       id: 'running',
       name: 'Bieganie',
+      icon: 'footprints',
+      color: 'orange',
       targets: [
         { from: start, target: 2 },
         { from: weekStartOf(addDays(today, -28)), target: 3 },
       ],
       activeFrom: start,
     },
-    { id: 'family', name: 'Telefon do rodziców', targets: [{ from: start, target: 1 }], activeFrom: start },
+    {
+      id: 'family',
+      name: 'Telefon do rodziców',
+      icon: 'phone',
+      color: 'pink',
+      targets: [{ from: start, target: 1 }],
+      activeFrom: start,
+    },
   ];
 
   const days: Days = {};
@@ -76,11 +90,11 @@ function sampleYearGoals(today: DateStr): YearGoal[] {
     })),
   });
   return [
-    goal('rysy', 'Wejść na Rysy', 1, 1),
-    goal('books', 'Przeczytać 6 książek', 6, 4),
-    goal('cities', 'Odwiedzić 3 nowe miasta', 3, 2),
-    goal('pool', 'Basen 40 razy', 40, 27),
-    goal('half', 'Przebiec półmaraton', 1, 0, year + 1),
-    goal('books-next', 'Przeczytać 12 książek', 12, 0, year + 1),
+    { ...goal('rysy', 'Wejść na Rysy', 1, 1), icon: 'mountain', color: 'teal' },
+    { ...goal('books', 'Przeczytać 6 książek', 6, 4), icon: 'book', color: 'purple' },
+    { ...goal('cities', 'Odwiedzić 3 nowe miasta', 3, 2), icon: 'travel', color: 'amber' },
+    { ...goal('pool', 'Basen 40 razy', 40, 27), icon: 'waves', color: 'blue' },
+    { ...goal('half', 'Przebiec półmaraton', 1, 0, year + 1), icon: 'trophy', color: 'orange' },
+    { ...goal('books-next', 'Przeczytać 12 książek', 12, 0, year + 1), icon: 'book', color: 'purple' },
   ];
 }

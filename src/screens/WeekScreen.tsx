@@ -6,8 +6,10 @@ import {
   archiveWeeklyGoal, changeTarget, changeTicks, createWeeklyGoal, isActiveInWeek, progress, targetInWeek,
   ticksInWeek, weekProgress,
 } from '../logic/weekly';
+import { AppearancePicker, IconTile } from '../ui/AppearancePicker';
+import { appearanceOf, tint } from '../ui/appearance';
 import {
-  AddButton, ConfirmButton, FormDialog, Icon, IconButton, NameField, NumberField, Pager, ProgressBar,
+  AddButton, ConfirmButton, FormDialog, Icon, NameField, NumberField, Pager, ProgressBar,
 } from '../ui/components';
 import { WEEKDAYS, dayNumber, dayTitle, percent, weekTitle } from '../ui/format';
 import { useStore } from '../ui/hooks';
@@ -81,13 +83,16 @@ export function WeekScreen({ today }: { today: DateStr }) {
           const ticks = ticksInWeek(data.days, goal.id, weekStart);
           const missing = Math.max(0, target - ticks.length);
           return (
-            <li key={goal.id} className="goal">
+            <li key={goal.id} className="goal is-weekly tinted" style={tint(appearanceOf(goal, 'weekly').color)}>
               <div className="goal-head">
+                <IconTile
+                  item={goal}
+                  kind="weekly"
+                  name={goal.name}
+                  onEdit={isThisWeek ? () => setEditing(goal) : undefined}
+                />
                 <h3>{goal.name}</h3>
                 <span className="count">{ticks.length} z {target}</span>
-                {isThisWeek && (
-                  <IconButton icon="edit" label={`Edytuj: ${goal.name}`} onClick={() => setEditing(goal)} />
-                )}
               </div>
               <ProgressBar ratio={progress(ticks.length, target)} label={`Postęp: ${goal.name}`} />
               <div className="boxes">
@@ -149,12 +154,13 @@ function WeeklyGoalDialog(props: { goal: WeeklyGoal | null; today: DateStr; onCl
   const initialTarget = goal ? targetInWeek(goal, thisWeek) : 3;
   const [name, setName] = useState(goal?.name ?? '');
   const [target, setTarget] = useState(initialTarget);
+  const [look, setLook] = useState(() => appearanceOf(goal, 'weekly'));
   const hasTicks = goal !== null && ticksInWeek(data.days, goal.id, thisWeek).length > 0;
 
   const save = () => {
     const trimmed = name.trim();
-    if (!goal) return store.saveWeeklyGoal(createWeeklyGoal(newId(), trimmed, target, today));
-    const renamed = { ...goal, name: trimmed };
+    if (!goal) return store.saveWeeklyGoal({ ...createWeeklyGoal(newId(), trimmed, target, today), ...look });
+    const renamed = { ...goal, ...look, name: trimmed };
     store.saveWeeklyGoal(target === initialTarget ? renamed : changeTarget(renamed, target, today));
   };
 
@@ -189,6 +195,7 @@ function WeeklyGoalDialog(props: { goal: WeeklyGoal | null; today: DateStr; onCl
     >
       <NameField label="Nazwa" value={name} onChange={setName} />
       <NumberField label="Ile razy w tygodniu" value={target} min={1} max={MAX_WEEKLY_TARGET} onChange={setTarget} />
+      <AppearancePicker value={look} onChange={setLook} />
       {goal && <p className="hint">Nowa liczba obowiązuje od tego tygodnia. Wcześniejsze zostają bez zmian.</p>}
     </FormDialog>
   );

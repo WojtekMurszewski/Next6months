@@ -12,6 +12,9 @@ export interface ScheduleEntry {
 export interface Habit {
   id: string;
   name: string;
+  /** Keys from ui/appearance.ts; missing in older items. */
+  icon?: string;
+  color?: string;
   schedule: ScheduleEntry[];
   activeFrom: DateStr;
   /** First day on which the habit is no longer active. */
@@ -26,6 +29,9 @@ export interface TargetEntry {
 export interface WeeklyGoal {
   id: string;
   name: string;
+  /** Keys from ui/appearance.ts; missing in older items. */
+  icon?: string;
+  color?: string;
   targets: TargetEntry[];
   activeFrom: DateStr;
   /** Monday of the first week in which the goal is no longer active. */
@@ -41,6 +47,9 @@ export interface YearGoal {
   id: string;
   year: number;
   title: string;
+  /** Keys from ui/appearance.ts; missing in older items. */
+  icon?: string;
+  color?: string;
   target: number;
   entries: YearGoalEntry[];
 }

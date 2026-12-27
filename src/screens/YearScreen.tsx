@@ -7,6 +7,8 @@ import {
   MAX_BOXES, MAX_YEAR_TARGET, addEntry, availableYears, changeEntryDate, clampYearTarget, entryDateRange,
   isValidEntryDate, removeEntry,
 } from '../logic/yearly';
+import { AppearancePicker, ItemIcon } from '../ui/AppearancePicker';
+import { appearanceOf, tint } from '../ui/appearance';
 import {
   AddButton, ConfirmButton, FormDialog, Icon, IconButton, NameField, NumberField, ProgressBar,
 } from '../ui/components';
@@ -35,8 +37,9 @@ export function YearScreen({ today }: { today: DateStr }) {
       {goals.length === 0 && <p className="empty">Nie ma jeszcze celów na {year} rok.</p>}
       <ul className="list">
         {goals.map((goal) => (
-          <li key={goal.id} className="goal">
+          <li key={goal.id} className="goal tinted" style={tint(appearanceOf(goal, 'year').color)}>
             <div className="goal-head">
+              <ItemIcon item={goal} kind="year" />
               <h3>{goal.title}</h3>
               <span className="count">{goal.entries.length} z {goal.target}</span>
               <IconButton icon="edit" label={`Edytuj: ${goal.title}`} onClick={() => setEditing(goal)} />
@@ -190,6 +193,7 @@ function YearGoalDialog(props: { goal: YearGoal | null; year: number; onClose: (
   const entries = goal?.entries.length ?? 0;
   const [title, setTitle] = useState(goal?.title ?? '');
   const [target, setTarget] = useState(goal?.target ?? 1);
+  const [look, setLook] = useState(() => appearanceOf(goal, 'year'));
   return (
     <FormDialog
       title={goal ? 'Edytuj cel roczny' : `Nowy cel na ${year}`}
@@ -197,6 +201,7 @@ function YearGoalDialog(props: { goal: YearGoal | null; year: number; onClose: (
       onSubmit={() =>
         store.saveYearGoal({
           ...(goal ?? { id: newId(), year, entries: [] }),
+          ...look,
           title: title.trim(),
           target: clampYearTarget(target, entries),
         })
@@ -222,6 +227,7 @@ function YearGoalDialog(props: { goal: YearGoal | null; year: number; onClose: (
         onChange={setTarget}
       />
       {entries > 1 && <p className="hint">Nie mniej niż {entries}, bo tyle jest już odznaczeń.</p>}
+      <AppearancePicker value={look} onChange={setLook} />
     </FormDialog>
   );
 }

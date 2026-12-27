@@ -22,6 +22,12 @@ Interfejs po polsku. Ze mną rozmawiaj po polsku; kod i nazwy w kodzie po angiel
 - Cele dotykowe min. 44 px.
 - Inspiracje: pasek dni z ptaszkami jak w Fitatu, siatka kratek jak w Strive. Nie kopiuj ich logo ani grafik.
 
+### Ikony i kolory
+- Nawyk, cel tygodniowy i cel roczny mają ikonę (ok. 30 do wyboru) i kolor (8 do wyboru), wybierane przy dodawaniu i edycji.
+- Kolory czytelne w jasnym i ciemnym motywie. Kolor stosuj też na polach do odznaczania i pasku postępu.
+- Dziś i Tydzień: po lewej kafelek z ikoną na tle koloru (dotknięcie = edycja), pola do odznaczania po prawej, w zasięgu kciuka. Rok: ikona i ołówek w nagłówku celu.
+- Wartości domyślne są zawsze ustawione; starsze wpisy bez ikony lub koloru też je dostają.
+
 ## Ekrany
 ### Dziś
 - Pasek tygodnia (pn–nd): zielony ptaszek = wszystkie zaplanowane nawyki, obwódka = część, puste = nic.
@@ -61,9 +67,9 @@ Interfejs po polsku. Ze mną rozmawiaj po polsku; kod i nazwy w kodzie po angiel
 - Logowanie: zacznij od signInWithPopup i sprawdź je w zainstalowanej PWA na Androidzie.
 
 ## Model danych (Firestore)
-- users/{uid}/habits/{id}: name, schedule (historia z datą obowiązywania), activeFrom, archivedFrom?
-- users/{uid}/weeklyGoals/{id}: name, targets (historia z datą), activeFrom, archivedFrom?
-- users/{uid}/yearGoals/{id}: year, title, target, entries [{id, date}]
+- users/{uid}/habits/{id}: name, icon?, color?, schedule (historia z datą obowiązywania), activeFrom, archivedFrom?
+- users/{uid}/weeklyGoals/{id}: name, icon?, color?, targets (historia z datą), activeFrom, archivedFrom?
+- users/{uid}/yearGoals/{id}: year, title, icon?, color?, target, entries [{id, date}]
 - users/{uid}/days/{YYYY-MM-DD}: habits {habitId: true}, weekly {goalId: liczba}, note
 - allowed/{uid}: dokument dodawany ręcznie w konsoli Firebase (lista właścicieli)
 

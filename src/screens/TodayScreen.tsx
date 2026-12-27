@@ -6,8 +6,10 @@ import {
   type DayStatus,
 } from '../logic/habits';
 import type { DateStr, Habit } from '../logic/types';
+import { AppearancePicker, IconTile } from '../ui/AppearancePicker';
+import { appearanceOf, tint } from '../ui/appearance';
 import {
-  AddButton, ConfirmButton, FormDialog, Icon, IconButton, NameField, Pager,
+  AddButton, ConfirmButton, FormDialog, Icon, NameField, Pager,
 } from '../ui/components';
 import { WEEKDAYS, WEEKDAYS_LONG, dayNumber, dayTitle, weekTitle } from '../ui/format';
 import { useStore } from '../ui/hooks';
@@ -82,7 +84,13 @@ export function TodayScreen({ today }: { today: DateStr }) {
         {planned.length === 0 && <p className="empty">Na ten dzień nie ma zaplanowanych nawyków.</p>}
         <ul className="list">
           {planned.map((habit) => (
-            <li key={habit.id} className="habit">
+            <li key={habit.id} className="habit tinted" style={tint(appearanceOf(habit, 'habit').color)}>
+              <IconTile
+                item={habit}
+                kind="habit"
+                name={habit.name}
+                onEdit={isToday ? () => setEditing(habit) : undefined}
+              />
               <button
                 type="button"
                 role="checkbox"
@@ -91,12 +99,9 @@ export function TodayScreen({ today }: { today: DateStr }) {
                 disabled={!editable}
                 onClick={() => store.saveDay(selected, toggleHabit(day, habit, selected, today))}
               >
-                <span className="tick"><Icon name="check" /></span>
                 <span className="name">{habit.name}</span>
+                <span className="tick"><Icon name="check" /></span>
               </button>
-              {isToday && (
-                <IconButton icon="edit" label={`Edytuj: ${habit.name}`} onClick={() => setEditing(habit)} />
-              )}
             </li>
           ))}
         </ul>
@@ -105,12 +110,16 @@ export function TodayScreen({ today }: { today: DateStr }) {
             <h3>W inne dni</h3>
             <ul className="list">
               {others.map((habit) => (
-                <li key={habit.id} className="habit is-other">
+                <li
+                  key={habit.id}
+                  className="habit is-other tinted"
+                  style={tint(appearanceOf(habit, 'habit').color)}
+                >
+                  <IconTile item={habit} kind="habit" name={habit.name} onEdit={() => setEditing(habit)} />
                   <span className="name">
                     {habit.name}
                     <small>{describeDays(habit.schedule.at(-1)?.days ?? [])}</small>
                   </span>
-                  <IconButton icon="edit" label={`Edytuj: ${habit.name}`} onClick={() => setEditing(habit)} />
                 </li>
               ))}
             </ul>
@@ -145,12 +154,13 @@ function HabitDialog(props: { habit: Habit | null; today: DateStr; onClose: () =
   const initialDays = habit?.schedule.at(-1)?.days ?? [0, 1, 2, 3, 4, 5, 6];
   const [name, setName] = useState(habit?.name ?? '');
   const [days, setDays] = useState(initialDays);
+  const [look, setLook] = useState(() => appearanceOf(habit, 'habit'));
   const doneToday = habit !== null && isDone(data.days, habit.id, today);
 
   const save = () => {
     const trimmed = name.trim();
-    if (!habit) return store.saveHabit(createHabit(newId(), trimmed, days, today));
-    const renamed = { ...habit, name: trimmed };
+    if (!habit) return store.saveHabit({ ...createHabit(newId(), trimmed, days, today), ...look });
+    const renamed = { ...habit, ...look, name: trimmed };
     const sameDays = days.join() === initialDays.join();
     store.saveHabit(sameDays ? renamed : changeSchedule(renamed, days, today, doneToday));
   };
@@ -206,6 +216,7 @@ function HabitDialog(props: { habit: Habit | null; today: DateStr; onClose: () =
           Zaznacz codziennie
         </button>
       </fieldset>
+      <AppearancePicker value={look} onChange={setLook} />
       {habit && <p className="hint">Zmiana dni działa od {doneToday && !days.includes(weekdayOf(today)) ? 'jutra' : 'dziś'}. Historia zostaje bez zmian.</p>}
     </FormDialog>
   );

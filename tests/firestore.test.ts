@@ -78,7 +78,7 @@ describe('firestore store', () => {
 
   it('saves everything and reads it back in a new session', async () => {
     const store = await open(as('owner'));
-    const habit = createHabit('h', 'Woda', [0, 1], '2026-12-24');
+    const habit = { ...createHabit('h', 'Woda', [0, 1], '2026-12-24'), icon: 'water', color: 'blue' };
     const goal = createWeeklyGoal('g', 'Bieg', 3, '2026-12-24');
     const yearGoal = { id: 'y', year: 2026, title: 'Rysy', target: 1, entries: [{ id: 'e', date: '2026-07-01' }] };
     store.saveHabit(habit);
