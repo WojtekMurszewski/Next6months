@@ -10,6 +10,7 @@ const PATHS = {
   edit: 'M4 20h4L19 9l-4-4L4 16v4zM13 7l4 4',
   sun: 'M12 8a4 4 0 100 8 4 4 0 000-8zM12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4',
   moon: 'M20 14.5A8.5 8.5 0 019.5 4a8.5 8.5 0 1010.5 10.5z',
+  logout: 'M14 4H5v16h9M10 12h10M16.5 8.5L20 12l-3.5 3.5',
   year: 'M5 21V4M5 5h13l-3 4 3 4H5',
   today: 'M12 3a9 9 0 100 18 9 9 0 000-18zM8 12.3l2.8 2.8L16 9.8',
   week: 'M4 6h16v14H4zM4 10.5h16M8.5 3.5V7M15.5 3.5V7',
@@ -185,22 +186,27 @@ export function NumberField(props: {
   );
 }
 
-/** Asks once more, because archiving cannot be undone in the app. */
-export function ArchiveButton({ hint, onArchive }: { hint: string; onArchive: () => void }) {
+/** For use inside a FormDialog: asks once more, then acts and closes the dialog. */
+export function ConfirmButton(props: {
+  label: string;
+  confirmLabel: string;
+  hint: string;
+  onConfirm: () => void;
+}) {
   const [asking, setAsking] = useState(false);
   return (
-    <div className="archive">
-      {asking && <p>{hint}</p>}
+    <div className="confirm">
+      {asking && <p role="alert">{props.hint}</p>}
       <button
         type="button"
-        className="button danger"
+        className={asking ? 'button danger is-asking' : 'button danger'}
         onClick={(e) => {
           if (!asking) return setAsking(true);
-          onArchive();
+          props.onConfirm();
           e.currentTarget.closest('dialog')?.close();
         }}
       >
-        {asking ? 'Tak, archiwizuj' : 'Archiwizuj'}
+        {asking ? props.confirmLabel : props.label}
       </button>
     </div>
   );

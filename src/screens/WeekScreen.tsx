@@ -7,7 +7,7 @@ import {
   ticksInWeek, weekProgress,
 } from '../logic/weekly';
 import {
-  AddButton, ArchiveButton, FormDialog, Icon, IconButton, NameField, NumberField, Pager, ProgressBar,
+  AddButton, ConfirmButton, FormDialog, Icon, IconButton, NameField, NumberField, Pager, ProgressBar,
 } from '../ui/components';
 import { WEEKDAYS, dayNumber, dayTitle, percent, weekTitle } from '../ui/format';
 import { useStore } from '../ui/hooks';
@@ -165,15 +165,26 @@ function WeeklyGoalDialog(props: { goal: WeeklyGoal | null; today: DateStr; onCl
       onSubmit={save}
       canSubmit={name.trim() !== ''}
       footer={
-        goal &&
-        (goal.archivedFrom ? (
-          <p className="hint">Od następnego tygodnia w archiwum.</p>
-        ) : (
-          <ArchiveButton
-            hint={`Cel zniknie od ${hasTicks ? 'następnego' : 'tego'} tygodnia. Dotychczasowa historia zostanie. W aplikacji nie da się go przywrócić.`}
-            onArchive={() => store.saveWeeklyGoal(archiveWeeklyGoal(goal, today, data.days))}
-          />
-        ))
+        goal && (
+          <div className="dialog-extra">
+            {goal.archivedFrom ? (
+              <p className="hint">Od następnego tygodnia w archiwum.</p>
+            ) : (
+              <ConfirmButton
+                label="Archiwizuj"
+                confirmLabel="Tak, archiwizuj"
+                hint={`Cel zniknie od ${hasTicks ? 'następnego' : 'tego'} tygodnia. Dotychczasowa historia zostanie. W aplikacji nie da się go przywrócić.`}
+                onConfirm={() => store.saveWeeklyGoal(archiveWeeklyGoal(goal, today, data.days))}
+              />
+            )}
+            <ConfirmButton
+              label="Usuń cel"
+              confirmLabel="Tak, usuń na zawsze"
+              hint="Cel zniknie razem z odznaczeniami, także z poprzednich tygodni. Tego nie da się cofnąć."
+              onConfirm={() => store.deleteWeeklyGoal(goal.id)}
+            />
+          </div>
+        )
       }
     >
       <NameField label="Nazwa" value={name} onChange={setName} />

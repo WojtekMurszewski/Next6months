@@ -8,7 +8,7 @@ import {
   isValidEntryDate, removeEntry,
 } from '../logic/yearly';
 import {
-  AddButton, FormDialog, Icon, IconButton, NameField, NumberField, ProgressBar,
+  AddButton, ConfirmButton, FormDialog, Icon, IconButton, NameField, NumberField, ProgressBar,
 } from '../ui/components';
 import { longDate, shortDate } from '../ui/format';
 import { useStore } from '../ui/hooks';
@@ -202,6 +202,16 @@ function YearGoalDialog(props: { goal: YearGoal | null; year: number; onClose: (
         })
       }
       canSubmit={title.trim() !== ''}
+      footer={
+        goal && (
+          <ConfirmButton
+            label="Usuń cel"
+            confirmLabel="Tak, usuń na zawsze"
+            hint="Cel zniknie razem ze wszystkimi odznaczeniami. Tego nie da się cofnąć."
+            onConfirm={() => store.deleteYearGoal(goal.id)}
+          />
+        )
+      }
     >
       <NameField label="Nazwa" value={title} onChange={setTitle} />
       <NumberField

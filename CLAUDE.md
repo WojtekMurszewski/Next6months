@@ -50,6 +50,7 @@ Interfejs po polsku. Ze mną rozmawiaj po polsku; kod i nazwy w kodzie po angiel
 - Edycja: dziś i 3 poprzednie dni (nawyki, cele tygodniowe, notatki). Starsze tylko do odczytu, przyszłe zablokowane.
 - Data sukcesu celu rocznego: dowolna w roku celu, nie późniejsza niż dziś.
 - Zmiana lub archiwizacja celu i nawyku nie zmienia historii (pola activeFrom / archivedFrom; zmiana harmonogramu lub X obowiązuje od teraz).
+- Cele roczne, tygodniowe i nawyki można też usunąć (po potwierdzeniu). Usunięcie kasuje także ich odznaczenia w całej historii.
 - Dzień bez zaplanowanych nawyków nie przerywa serii i nie liczy się do procentu.
 - Dzisiejszy, jeszcze niedokończony dzień nie przerywa serii.
 

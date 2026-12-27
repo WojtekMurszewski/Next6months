@@ -1,0 +1,22 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // allowed/{uid} is created by hand in the Firebase console.
+    function isAllowedOwner(uid) {
+      return request.auth != null
+        && request.auth.uid == uid
+        && exists(/databases/$(database)/documents/allowed/$(uid));
+    }
+
+    match /users/{uid}/{document=**} {
+      allow read, write: if isAllowedOwner(uid);
+    }
+
+    match /allowed/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+    }
+
+    // Everything else is denied by default.
+  }
+}

@@ -1,0 +1,123 @@
+import {
+  collection, deleteDoc, deleteField, doc, onSnapshot, setDoc, writeBatch,
+  type DocumentData, type Firestore, type QuerySnapshot,
+} from 'firebase/firestore';
+import { EMPTY_DAY, type Day, type Days } from '../logic/types';
+import { createMemory, datesWithTicks, upsert, without, withoutTicks } from './memory';
+import type { DataStore } from './store';
+
+/** Firestore allows 500 writes in one batch. */
+const BATCH_SIZE = 450;
+
+export interface FirestoreStore extends DataStore {
+  close(): void;
+}
+
+interface Callbacks {
+  /** All collections have arrived, from the server or from the offline cache. */
+  onReady: () => void;
+  onError: (error: Error) => void;
+}
+
+/**
+ * Only the changed fields, so that two devices ticking different things on the same day
+ * (one of them possibly offline) do not overwrite each other.
+ */
+export function dayPatch(before: Day, after: Day, remove: () => unknown): DocumentData {
+  const patch: DocumentData = {};
+  for (const kind of ['habits', 'weekly'] as const) {
+    const changes: DocumentData = {};
+    for (const id of new Set([...Object.keys(before[kind]), ...Object.keys(after[kind])])) {
+      if (!(id in after[kind])) changes[id] = remove();
+      else if (before[kind][id] !== after[kind][id]) changes[id] = after[kind][id];
+    }
+    if (Object.keys(changes).length > 0) patch[kind] = changes;
+  }
+  if (before.note !== after.note) patch.note = after.note;
+  return patch;
+}
+
+export function createFirestoreStore(db: Firestore, uid: string, callbacks: Callbacks): FirestoreStore {
+  const memory = createMemory({ habits: [], weeklyGoals: [], yearGoals: [], days: {} });
+  const { getData, update } = memory;
+  const path = (name: string) => collection(db, 'users', uid, name);
+  // Offline, these promises stay pending until the connection is back; never await them in the UI.
+  const run = (write: Promise<void>) => void write.catch(callbacks.onError);
+
+  const waiting = new Set(['habits', 'weeklyGoals', 'yearGoals', 'days']);
+  const listen = (name: string, apply: (snapshot: QuerySnapshot) => void) =>
+    onSnapshot(
+      path(name),
+      (snapshot) => {
+        apply(snapshot);
+        if (waiting.delete(name) && waiting.size === 0) callbacks.onReady();
+      },
+      callbacks.onError,
+    );
+  const items = <T>(snapshot: QuerySnapshot) =>
+    snapshot.docs.map((d) => ({ ...d.data(), id: d.id }) as T);
+
+  const stop = [
+    listen('habits', (s) => update({ habits: items(s) })),
+    listen('weeklyGoals', (s) => update({ weeklyGoals: items(s) })),
+    listen('yearGoals', (s) => update({ yearGoals: items(s) })),
+    listen('days', (s) => {
+      const days: Days = {};
+      for (const d of s.docs) days[d.id] = { ...EMPTY_DAY, ...d.data() };
+      update({ days });
+    }),
+  ];
+
+  const saveItem = (name: string, { id, ...fields }: { id: string }) =>
+    run(setDoc(doc(path(name), id), fields));
+
+  const deleteWithTicks = (name: string, kind: 'habits' | 'weekly', id: string) => {
+    const dates = datesWithTicks(getData().days, kind, id);
+    update({ days: withoutTicks(getData().days, kind, id) });
+    for (let i = 0; i === 0 || i < dates.length; i += BATCH_SIZE) {
+      const batch = writeBatch(db);
+      if (i === 0) batch.delete(doc(path(name), id));
+      for (const date of dates.slice(i, i + BATCH_SIZE)) {
+        batch.set(doc(path('days'), date), { [kind]: { [id]: deleteField() } }, { merge: true });
+      }
+      run(batch.commit());
+    }
+  };
+
+  // Memory is updated first, so quick repeated taps always build on the latest state.
+  return {
+    getData,
+    subscribe: memory.subscribe,
+    close: () => stop.forEach((s) => s()),
+    saveHabit(habit) {
+      update({ habits: upsert(getData().habits, habit) });
+      saveItem('habits', habit);
+    },
+    saveWeeklyGoal(goal) {
+      update({ weeklyGoals: upsert(getData().weeklyGoals, goal) });
+      saveItem('weeklyGoals', goal);
+    },
+    saveYearGoal(goal) {
+      update({ yearGoals: upsert(getData().yearGoals, goal) });
+      saveItem('yearGoals', goal);
+    },
+    saveDay(date, day) {
+      const patch = dayPatch(getData().days[date] ?? EMPTY_DAY, day, deleteField);
+      if (Object.keys(patch).length === 0) return;
+      update({ days: { ...getData().days, [date]: day } });
+      run(setDoc(doc(path('days'), date), patch, { merge: true }));
+    },
+    deleteHabit(id) {
+      update({ habits: without(getData().habits, id) });
+      deleteWithTicks('habits', 'habits', id);
+    },
+    deleteWeeklyGoal(id) {
+      update({ weeklyGoals: without(getData().weeklyGoals, id) });
+      deleteWithTicks('weeklyGoals', 'weekly', id);
+    },
+    deleteYearGoal(id) {
+      update({ yearGoals: without(getData().yearGoals, id) });
+      run(deleteDoc(doc(path('yearGoals'), id)));
+    },
+  };
+}

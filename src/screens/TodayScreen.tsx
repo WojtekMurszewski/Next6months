@@ -2,15 +2,16 @@ import { useState } from 'react';
 import { newId } from '../data/store';
 import { addDays, isEditable, weekDays, weekStartOf, weekdayOf } from '../logic/dates';
 import {
-  archiveHabit, changeSchedule, createHabit, dayStatus, isDone, plannedHabits, setNote, toggleHabit,
+  archiveHabit, changeSchedule, createHabit, dayStatus, isDone, plannedHabits, toggleHabit,
   type DayStatus,
 } from '../logic/habits';
 import type { DateStr, Habit } from '../logic/types';
 import {
-  AddButton, ArchiveButton, FormDialog, Icon, IconButton, NameField, Pager,
+  AddButton, ConfirmButton, FormDialog, Icon, IconButton, NameField, Pager,
 } from '../ui/components';
 import { WEEKDAYS, WEEKDAYS_LONG, dayNumber, dayTitle, weekTitle } from '../ui/format';
 import { useStore } from '../ui/hooks';
+import { NoteField } from '../ui/NoteField';
 
 const STATUS_LABEL: Record<DayStatus, string> = {
   all: 'wszystko zrobione',
@@ -120,14 +121,7 @@ export function TodayScreen({ today }: { today: DateStr }) {
 
       <section>
         <h2><label htmlFor="note">Notatka</label></h2>
-        <textarea
-          id="note"
-          rows={4}
-          value={day?.note ?? ''}
-          readOnly={!editable}
-          placeholder={editable ? 'Co warto zapamiętać z tego dnia?' : 'Brak notatki'}
-          onChange={(e) => store.saveDay(selected, setNote(day, e.target.value, selected, today))}
-        />
+        <NoteField key={selected} date={selected} today={today} editable={editable} />
       </section>
 
       {editing && (
@@ -168,15 +162,26 @@ function HabitDialog(props: { habit: Habit | null; today: DateStr; onClose: () =
       onSubmit={save}
       canSubmit={name.trim() !== '' && days.length > 0}
       footer={
-        habit &&
-        (habit.archivedFrom ? (
-          <p className="hint">Od jutra w archiwum.</p>
-        ) : (
-          <ArchiveButton
-            hint={`Nawyk zniknie od ${doneToday ? 'jutra' : 'dziś'}. Dotychczasowa historia zostanie. W aplikacji nie da się go przywrócić.`}
-            onArchive={() => store.saveHabit(archiveHabit(habit, today, doneToday))}
-          />
-        ))
+        habit && (
+          <div className="dialog-extra">
+            {habit.archivedFrom ? (
+              <p className="hint">Od jutra w archiwum.</p>
+            ) : (
+              <ConfirmButton
+                label="Archiwizuj"
+                confirmLabel="Tak, archiwizuj"
+                hint={`Nawyk zniknie od ${doneToday ? 'jutra' : 'dziś'}. Dotychczasowa historia zostanie. W aplikacji nie da się go przywrócić.`}
+                onConfirm={() => store.saveHabit(archiveHabit(habit, today, doneToday))}
+              />
+            )}
+            <ConfirmButton
+              label="Usuń nawyk"
+              confirmLabel="Tak, usuń na zawsze"
+              hint="Nawyk zniknie razem z całą historią odznaczeń. Tego nie da się cofnąć."
+              onConfirm={() => store.deleteHabit(habit.id)}
+            />
+          </div>
+        )
       }
     >
       <NameField label="Nazwa" value={name} onChange={setName} />
