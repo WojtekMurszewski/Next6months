@@ -11,6 +11,10 @@ export function isValidEntryDate(date: string, year: number, today: DateStr): bo
   return isValidDate(date) && yearOf(date) === year && date <= today;
 }
 
+export function isCompleted(goal: YearGoal): boolean {
+  return goal.entries.length >= goal.target;
+}
+
 /** Range for the date picker, or null while the goal's year has not started. */
 export function entryDateRange(year: number, today: DateStr) {
   const min = `${year}-01-01`;

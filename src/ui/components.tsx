@@ -7,6 +7,7 @@ const PATHS = {
   minus: 'M5 12h14',
   prev: 'M14.5 6l-6 6 6 6',
   next: 'M9.5 6l6 6-6 6',
+  move: 'M12 4v16M8 8l4-4 4 4M8 16l4 4 4-4',
   edit: 'M4 20h4L19 9l-4-4L4 16v4zM13 7l4 4',
   sun: 'M12 8a4 4 0 100 8 4 4 0 000-8zM12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4',
   moon: 'M20 14.5A8.5 8.5 0 019.5 4a8.5 8.5 0 1010.5 10.5z',
@@ -78,6 +79,11 @@ export function Pager(props: {
       <IconButton icon="next" label={props.nextLabel} onClick={props.onNext} disabled={props.nextDisabled} />
     </div>
   );
+}
+
+/** Shown to guests only; the owner already knows. */
+export function GestureHint() {
+  return <p className="hint">Dotknij ikony, aby edytować. Przytrzymaj wiersz, aby zmienić kolejność.</p>;
 }
 
 export function AddButton({ label, onClick }: { label: string; onClick: () => void }) {

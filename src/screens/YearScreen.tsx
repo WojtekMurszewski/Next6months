@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { newId } from '../data/store';
 import { yearOf } from '../logic/dates';
+import { reorder } from '../logic/order';
 import type { DateStr, YearGoal, YearGoalEntry } from '../logic/types';
 import { progress } from '../logic/weekly';
 import {
   MAX_BOXES, MAX_YEAR_TARGET, addEntry, availableYears, changeEntryDate, clampYearTarget, entryDateRange,
-  isValidEntryDate, removeEntry,
+  isCompleted, isValidEntryDate, removeEntry,
 } from '../logic/yearly';
 import { AppearancePicker, ItemIcon } from '../ui/AppearancePicker';
 import { appearanceOf, tint } from '../ui/appearance';
@@ -14,6 +15,7 @@ import {
 } from '../ui/components';
 import { longDate, shortDate } from '../ui/format';
 import { useStore } from '../ui/hooks';
+import { SortableItem, SortableList } from '../ui/Sortable';
 
 export function YearScreen({ today }: { today: DateStr }) {
   const { store, data } = useStore();
@@ -22,7 +24,38 @@ export function YearScreen({ today }: { today: DateStr }) {
   const [openEntry, setOpenEntry] = useState<{ goal: YearGoal; entry: YearGoalEntry } | null>(null);
 
   const goals = data.yearGoals.filter((g) => g.year === year);
+  const active = goals.filter((g) => !isCompleted(g));
+  const completed = goals.filter(isCompleted);
   const started = entryDateRange(year, today) !== null;
+
+  const goalTint = (goal: YearGoal) => tint(appearanceOf(goal, 'year').color);
+  const renderGoal = (goal: YearGoal) => (
+    <>
+      <div className="goal-head">
+        <ItemIcon item={goal} kind="year" />
+        <h3>{goal.title}</h3>
+        <span className="count">{goal.entries.length} z {goal.target}</span>
+        <IconButton icon="edit" label={`Edytuj: ${goal.title}`} onClick={() => setEditing(goal)} />
+      </div>
+      <ProgressBar ratio={progress(goal.entries.length, goal.target)} label={`Postęp: ${goal.title}`} />
+      {goal.target <= MAX_BOXES ? (
+        <Boxes
+          goal={goal}
+          disabled={!started}
+          onAdd={() => store.saveYearGoal(addEntry(goal, newId(), today))}
+          onOpen={(entry) => setOpenEntry({ goal, entry })}
+        />
+      ) : (
+        <Counter
+          goal={goal}
+          disabled={!started}
+          onAdd={() => store.saveYearGoal(addEntry(goal, newId(), today))}
+          onRemove={(id) => store.saveYearGoal(removeEntry(goal, id))}
+          onOpen={(entry) => setOpenEntry({ goal, entry })}
+        />
+      )}
+    </>
+  );
 
   return (
     <>
@@ -35,35 +68,28 @@ export function YearScreen({ today }: { today: DateStr }) {
       </div>
       {!started && <p className="hint">Cele można już dodawać. Odznaczanie ruszy 1 stycznia {year}.</p>}
       {goals.length === 0 && <p className="empty">Nie ma jeszcze celów na {year} rok.</p>}
-      <ul className="list">
-        {goals.map((goal) => (
-          <li key={goal.id} className="goal tinted" style={tint(appearanceOf(goal, 'year').color)}>
-            <div className="goal-head">
-              <ItemIcon item={goal} kind="year" />
-              <h3>{goal.title}</h3>
-              <span className="count">{goal.entries.length} z {goal.target}</span>
-              <IconButton icon="edit" label={`Edytuj: ${goal.title}`} onClick={() => setEditing(goal)} />
-            </div>
-            <ProgressBar ratio={progress(goal.entries.length, goal.target)} label={`Postęp: ${goal.title}`} />
-            {goal.target <= MAX_BOXES ? (
-              <Boxes
-                goal={goal}
-                disabled={!started}
-                onAdd={() => store.saveYearGoal(addEntry(goal, newId(), today))}
-                onOpen={(entry) => setOpenEntry({ goal, entry })}
-              />
-            ) : (
-              <Counter
-                goal={goal}
-                disabled={!started}
-                onAdd={() => store.saveYearGoal(addEntry(goal, newId(), today))}
-                onRemove={(id) => store.saveYearGoal(removeEntry(goal, id))}
-                onOpen={(entry) => setOpenEntry({ goal, entry })}
-              />
-            )}
-          </li>
+      <SortableList
+        ids={active.map((g) => g.id)}
+        onReorder={(ids) => store.saveOrder('yearGoals', reorder(data.yearGoals, ids))}
+      >
+        {active.map((goal) => (
+          <SortableItem key={goal.id} id={goal.id} className="goal tinted" style={goalTint(goal)}>
+            {renderGoal(goal)}
+          </SortableItem>
         ))}
-      </ul>
+      </SortableList>
+      {completed.length > 0 && (
+        <section>
+          <h2>Ukończone</h2>
+          <ul className="list">
+            {completed.map((goal) => (
+              <li key={goal.id} className="goal tinted" style={goalTint(goal)}>
+                {renderGoal(goal)}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <AddButton label={`Dodaj cel na ${year}`} onClick={() => setEditing('new')} />
 
       {editing && (

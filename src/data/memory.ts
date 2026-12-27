@@ -1,4 +1,5 @@
 import type { AppData, DateStr, Day, Days } from '../logic/types';
+import type { ListName } from './store';
 
 type Kind = 'habits' | 'weekly';
 
@@ -29,6 +30,11 @@ export function upsert<T extends { id: string }>(items: T[], item: T): T[] {
 
 export function without<T extends { id: string }>(items: T[], id: string): T[] {
   return items.filter((i) => i.id !== id);
+}
+
+export function withOrder(data: AppData, list: ListName, positions: Record<string, number>) {
+  const items = data[list].map((i) => (i.id in positions ? { ...i, order: positions[i.id] } : i));
+  return { [list]: items } as Partial<AppData>;
 }
 
 export function datesWithTicks(days: Days, kind: Kind, id: string): DateStr[] {

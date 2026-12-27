@@ -57,14 +57,17 @@ describe('editing a day', () => {
     expect(ticked.habits).toEqual({ a: true });
     expect(toggleHabit(ticked, old('a'), today, today).habits).toEqual({});
   });
-  it('ignores days that are too old, in the future or not planned', () => {
-    expect(toggleHabit(undefined, old('a'), '2026-12-20', today).habits).toEqual({});
+  it('works on old days, but not before the habit started', () => {
+    expect(toggleHabit(undefined, old('a'), '2026-12-01', today).habits).toEqual({ a: true });
+    expect(toggleHabit(undefined, old('a'), '2026-11-30', today).habits).toEqual({});
+  });
+  it('ignores days in the future or not planned', () => {
     expect(toggleHabit(undefined, old('a'), '2026-12-25', today).habits).toEqual({});
     expect(toggleHabit(undefined, old('a', [0]), today, today).habits).toEqual({});
   });
-  it('limits notes to the same days', () => {
+  it('allows notes on past days, not future ones', () => {
     expect(setNote(undefined, 'x', '2026-12-21', today).note).toBe('x');
-    expect(setNote(undefined, 'x', '2026-12-20', today).note).toBe('');
+    expect(setNote(undefined, 'x', '2026-11-01', today).note).toBe('x');
     expect(setNote(undefined, 'x', '2026-12-25', today).note).toBe('');
   });
 });

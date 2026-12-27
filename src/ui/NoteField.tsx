@@ -9,7 +9,14 @@ const SAVE_DELAY_MS = 800;
  * Saves after a pause in typing, and at once when leaving the day, the screen or the app.
  * Use with key={date}.
  */
-export function NoteField({ date, today, editable }: { date: DateStr; today: DateStr; editable: boolean }) {
+export function NoteField(props: {
+  date: DateStr;
+  today: DateStr;
+  /** Read-only until the user confirms changing an older day. */
+  locked: boolean;
+  onLockedClick: () => void;
+}) {
+  const { date, today, locked } = props;
   const { store, data } = useStore();
   const [draft, setDraft] = useState<string | null>(null);
   const pending = useRef<{ note: string; timer: ReturnType<typeof setTimeout> } | null>(null);
@@ -42,8 +49,9 @@ export function NoteField({ date, today, editable }: { date: DateStr; today: Dat
       id="note"
       rows={4}
       value={draft ?? data.days[date]?.note ?? ''}
-      readOnly={!editable}
-      placeholder={editable ? 'Co warto zapamiętać z tego dnia?' : 'Brak notatki'}
+      readOnly={locked}
+      onClick={locked ? props.onLockedClick : undefined}
+      placeholder={locked ? 'Brak notatki' : 'Co warto zapamiętać z tego dnia?'}
       onBlur={flush}
       onChange={(e) => {
         const note = e.target.value;

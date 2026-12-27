@@ -60,7 +60,7 @@ export function archiveWeeklyGoal(goal: WeeklyGoal, today: DateStr, days: Days):
   return { ...goal, archivedFrom: hasTicks ? addDays(start, 7) : start };
 }
 
-/** Returns the day unchanged when the date is outside the edit window. */
+/** Returns the day unchanged when the date is in the future. */
 export function changeTicks(
   day: Day = EMPTY_DAY,
   goal: WeeklyGoal,

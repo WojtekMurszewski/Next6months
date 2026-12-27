@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  addDays, addMonths, isEditable, isValidDate, monthDays, toDateStr, weekDays, weekStartOf, weekdayOf,
+  addDays, addMonths, isEditable, isValidDate, monthDays, needsConfirmation, toDateStr, weekDays, weekStartOf, weekdayOf,
 } from './dates';
 
 describe('local dates', () => {
@@ -50,11 +50,15 @@ describe('weeks', () => {
 });
 
 describe('edit window', () => {
-  it('covers today and 3 previous days', () => {
-    const today = '2027-01-02';
-    expect(isEditable('2027-01-02', today)).toBe(true);
-    expect(isEditable('2026-12-30', today)).toBe(true);
-    expect(isEditable('2026-12-29', today)).toBe(false);
-    expect(isEditable('2027-01-03', today)).toBe(false);
+  const today = '2027-01-01';
+  it('covers every past day and today, but not the future', () => {
+    expect(isEditable('2020-01-01', today)).toBe(true);
+    expect(isEditable(today, today)).toBe(true);
+    expect(isEditable('2027-01-02', today)).toBe(false);
+  });
+  it('needs confirmation before yesterday', () => {
+    expect(needsConfirmation(today, today)).toBe(false);
+    expect(needsConfirmation('2026-12-31', today)).toBe(false);
+    expect(needsConfirmation('2026-12-30', today)).toBe(true);
   });
 });

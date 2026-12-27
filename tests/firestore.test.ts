@@ -129,6 +129,18 @@ describe('firestore store', () => {
     store.close();
   });
 
+  it('saves the order without touching other fields', async () => {
+    const store = await open(as('owner'));
+    store.saveHabit(createHabit('a', 'A', [0], '2026-12-01'));
+    store.saveHabit(createHabit('b', 'B', [0], '2026-12-01'));
+    store.saveOrder('habits', { a: 1, b: 0 });
+    await vi.waitFor(async () =>
+      expect(await read('users/owner/habits/a')).toMatchObject({ name: 'A', order: 1 }),
+    );
+    expect(await read('users/owner/habits/b')).toMatchObject({ name: 'B', order: 0 });
+    store.close();
+  });
+
   it('reports a denied account instead of staying silent', async () => {
     await expect(open(as('stranger'), 'stranger')).rejects.toThrow();
   });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  addEntry, availableYears, changeEntryDate, clampYearTarget, entryDateRange, isValidEntryDate, removeEntry,
+  addEntry, availableYears, changeEntryDate, clampYearTarget, entryDateRange, isCompleted, isValidEntryDate, removeEntry,
 } from './yearly';
 import type { YearGoal } from './types';
 
@@ -30,6 +30,10 @@ describe('success date', () => {
 
 describe('entries', () => {
   const full = goal({ entries: [{ id: 'a', date: '2026-03-01' }, { id: 'b', date: '2026-05-01' }] });
+  it('complete the goal at the target', () => {
+    expect(isCompleted(full)).toBe(true);
+    expect(isCompleted(removeEntry(full, 'a'))).toBe(false);
+  });
   it('stop at the target', () => {
     expect(addEntry(full, 'c', today)).toBe(full);
   });

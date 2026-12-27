@@ -1,7 +1,7 @@
 import type { DateStr, MonthStr } from './types';
 
-/** How many days before today can still be edited. */
-export const EDITABLE_PAST_DAYS = 3;
+/** How many days before today can be changed without confirmation. */
+export const FREE_PAST_DAYS = 1;
 
 const pad = (n: number, width = 2) => String(n).padStart(width, '0');
 
@@ -58,6 +58,12 @@ export function monthDays(month: MonthStr): DateStr[] {
   return Array.from({ length: count }, (_, i) => `${month}-${pad(i + 1)}`);
 }
 
+/** Every past day and today; the future is always locked. */
 export function isEditable(date: DateStr, today: DateStr): boolean {
-  return date <= today && date >= addDays(today, -EDITABLE_PAST_DAYS);
+  return date <= today;
+}
+
+/** Older days can be changed too, but only after the user confirms. */
+export function needsConfirmation(date: DateStr, today: DateStr): boolean {
+  return date < addDays(today, -FREE_PAST_DAYS);
 }

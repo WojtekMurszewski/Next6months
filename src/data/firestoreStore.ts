@@ -3,7 +3,7 @@ import {
   type DocumentData, type Firestore, type QuerySnapshot,
 } from 'firebase/firestore';
 import { EMPTY_DAY, type Day, type Days } from '../logic/types';
-import { createMemory, datesWithTicks, upsert, without, withoutTicks } from './memory';
+import { createMemory, datesWithTicks, upsert, withOrder, without, withoutTicks } from './memory';
 import type { DataStore } from './store';
 
 /** Firestore allows 500 writes in one batch. */
@@ -86,6 +86,7 @@ export function createFirestoreStore(db: Firestore, uid: string, callbacks: Call
 
   // Memory is updated first, so quick repeated taps always build on the latest state.
   return {
+    isGuest: false,
     getData,
     subscribe: memory.subscribe,
     close: () => stop.forEach((s) => s()),
@@ -106,6 +107,15 @@ export function createFirestoreStore(db: Firestore, uid: string, callbacks: Call
       if (Object.keys(patch).length === 0) return;
       update({ days: { ...getData().days, [date]: day } });
       run(setDoc(doc(path('days'), date), patch, { merge: true }));
+    },
+    saveOrder(list, positions) {
+      update(withOrder(getData(), list, positions));
+      const entries = Object.entries(positions);
+      for (let i = 0; i < entries.length; i += BATCH_SIZE) {
+        const batch = writeBatch(db);
+        for (const [id, order] of entries.slice(i, i + BATCH_SIZE)) batch.update(doc(path(list), id), { order });
+        run(batch.commit());
+      }
     },
     deleteHabit(id) {
       update({ habits: without(getData().habits, id) });

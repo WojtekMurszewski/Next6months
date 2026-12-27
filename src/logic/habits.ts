@@ -57,7 +57,7 @@ export function archiveHabit(habit: Habit, today: DateStr, doneToday: boolean): 
   return { ...habit, archivedFrom: doneToday ? addDays(today, 1) : today };
 }
 
-/** Returns the day unchanged when the date is outside the edit window. */
+/** Returns the day unchanged when the date is in the future. */
 export function toggleHabit(
   day: Day = EMPTY_DAY,
   habit: Habit,

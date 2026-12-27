@@ -25,7 +25,7 @@ Interfejs po polsku. Ze mną rozmawiaj po polsku; kod i nazwy w kodzie po angiel
 ### Ikony i kolory
 - Nawyk, cel tygodniowy i cel roczny mają ikonę (ok. 30 do wyboru) i kolor (8 do wyboru), wybierane przy dodawaniu i edycji.
 - Kolory czytelne w jasnym i ciemnym motywie. Kolor stosuj też na polach do odznaczania i pasku postępu.
-- Dziś i Tydzień: po lewej kafelek z ikoną na tle koloru (dotknięcie = edycja), pola do odznaczania po prawej, w zasięgu kciuka. Rok: ikona i ołówek w nagłówku celu.
+- Dziś i Tydzień: po lewej kafelek z ikoną na tle koloru (dotknięcie = edycja, bez ołówka; podpowiedź tylko dla gościa), pola do odznaczania po prawej, w zasięgu kciuka. Rok: ikona i ołówek w nagłówku celu.
 - Wartości domyślne są zawsze ustawione; starsze wpisy bez ikony lub koloru też je dostają.
 
 ## Ekrany
@@ -53,7 +53,9 @@ Interfejs po polsku. Ze mną rozmawiaj po polsku; kod i nazwy w kodzie po angiel
 
 ## Zasady (pokryj testami)
 - Daty jako lokalne "YYYY-MM-DD". Nie używaj toISOString() do wyznaczania dnia.
-- Edycja: dziś i 3 poprzednie dni (nawyki, cele tygodniowe, notatki). Starsze tylko do odczytu, przyszłe zablokowane.
+- Edycja (nawyki, cele tygodniowe, notatki): dziś i wczoraj od razu. Starsze dni, bez limitu wstecz, po potwierdzeniu; pytanie raz na dzień, do czasu wyjścia z niego. Przyszłe zablokowane.
+- Kolejność nawyków, celów tygodniowych i rocznych zmienia się przez przytrzymanie i przeciągnięcie. Kolejność nawyków jest wspólna dla wszystkich dni.
+- Ukończone cele roczne są na dole, w części „Ukończone”; po cofnięciu odznaczenia wracają na swoje miejsce.
 - Data sukcesu celu rocznego: dowolna w roku celu, nie późniejsza niż dziś.
 - Zmiana lub archiwizacja celu i nawyku nie zmienia historii (pola activeFrom / archivedFrom; zmiana harmonogramu lub X obowiązuje od teraz).
 - Cele roczne, tygodniowe i nawyki można też usunąć (po potwierdzeniu). Usunięcie kasuje także ich odznaczenia w całej historii.
@@ -67,9 +69,9 @@ Interfejs po polsku. Ze mną rozmawiaj po polsku; kod i nazwy w kodzie po angiel
 - Logowanie: zacznij od signInWithPopup i sprawdź je w zainstalowanej PWA na Androidzie.
 
 ## Model danych (Firestore)
-- users/{uid}/habits/{id}: name, icon?, color?, schedule (historia z datą obowiązywania), activeFrom, archivedFrom?
-- users/{uid}/weeklyGoals/{id}: name, icon?, color?, targets (historia z datą), activeFrom, archivedFrom?
-- users/{uid}/yearGoals/{id}: year, title, icon?, color?, target, entries [{id, date}]
+- users/{uid}/habits/{id}: name, icon?, color?, order?, schedule (historia z datą obowiązywania), activeFrom, archivedFrom?
+- users/{uid}/weeklyGoals/{id}: name, icon?, color?, order?, targets (historia z datą), activeFrom, archivedFrom?
+- users/{uid}/yearGoals/{id}: year, title, icon?, color?, order?, target, entries [{id, date}]
 - users/{uid}/days/{YYYY-MM-DD}: habits {habitId: true}, weekly {goalId: liczba}, note
 - allowed/{uid}: dokument dodawany ręcznie w konsoli Firebase (lista właścicieli)
 

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { newId } from '../data/store';
-import { addDays, isEditable, weekDays, weekStartOf, weekdayOf } from '../logic/dates';
+import { addDays, weekDays, weekStartOf, weekdayOf } from '../logic/dates';
+import { reorder } from '../logic/order';
 import type { DateStr, WeeklyGoal } from '../logic/types';
 import {
   archiveWeeklyGoal, changeTarget, changeTicks, createWeeklyGoal, isActiveInWeek, progress, targetInWeek,
@@ -9,10 +10,12 @@ import {
 import { AppearancePicker, IconTile } from '../ui/AppearancePicker';
 import { appearanceOf, tint } from '../ui/appearance';
 import {
-  AddButton, ConfirmButton, FormDialog, Icon, NameField, NumberField, Pager, ProgressBar,
+  AddButton, ConfirmButton, FormDialog, GestureHint, Icon, NameField, NumberField, Pager, ProgressBar,
 } from '../ui/components';
 import { WEEKDAYS, dayNumber, dayTitle, percent, weekTitle } from '../ui/format';
 import { useStore } from '../ui/hooks';
+import { SortableItem, SortableList } from '../ui/Sortable';
+import { useOldDayGuard } from '../ui/useOldDayGuard';
 
 const MAX_WEEKLY_TARGET = 21;
 
@@ -24,13 +27,25 @@ export function WeekScreen({ today }: { today: DateStr }) {
   const [editing, setEditing] = useState<WeeklyGoal | 'new' | null>(null);
 
   const isThisWeek = weekStart === thisWeek;
-  const openDays = weekDays(weekStart).filter((d) => isEditable(d, today));
-  const date = pickedDate && openDays.includes(pickedDate) ? pickedDate : openDays.at(-1);
+  const oldDay = useOldDayGuard(today);
+  // Today in the current week, Sunday in earlier ones, unless the user picks another day.
+  const date = pickedDate ?? (isThisWeek ? today : addDays(weekStart, 6));
   const goals = data.weeklyGoals.filter((g) => isActiveInWeek(g, weekStart));
   const total = weekProgress(goals, data.days, weekStart);
 
   const change = (goal: WeeklyGoal, delta: 1 | -1, on: DateStr) =>
-    store.saveDay(on, changeTicks(data.days[on], goal, delta, on, today));
+    oldDay.guard(on, () =>
+      store.saveDay(on, changeTicks(store.getData().days[on], goal, delta, on, today)),
+    );
+  const pickDate = (d: DateStr) => {
+    if (d !== date) oldDay.reset();
+    setPickedDate(d);
+  };
+  const moveWeek = (n: number) => {
+    oldDay.reset();
+    setPickedDate(null);
+    setWeekStart(addDays(weekStart, n * 7));
+  };
 
   return (
     <>
@@ -38,8 +53,8 @@ export function WeekScreen({ today }: { today: DateStr }) {
         title={weekTitle(weekStart)}
         prevLabel="Poprzedni tydzień"
         nextLabel="Następny tydzień"
-        onPrev={() => setWeekStart(addDays(weekStart, -7))}
-        onNext={() => setWeekStart(addDays(weekStart, 7))}
+        onPrev={() => moveWeek(-1)}
+        onNext={() => moveWeek(1)}
         nextDisabled={weekStart >= thisWeek}
       />
 
@@ -53,37 +68,47 @@ export function WeekScreen({ today }: { today: DateStr }) {
         </section>
       )}
 
-      {date ? (
-        goals.length > 0 && (
-          <fieldset className="date-picker">
-            <legend>Odznaczam dla dnia</legend>
-            <div>
-              {openDays.map((d) => (
-                <button
-                  key={d}
-                  type="button"
-                  aria-pressed={d === date}
-                  aria-label={dayTitle(d)}
-                  onClick={() => setPickedDate(d)}
-                >
-                  {d === today ? 'dziś' : `${WEEKDAYS[weekdayOf(d)]} ${dayNumber(d)}`}
-                </button>
-              ))}
-            </div>
-          </fieldset>
-        )
-      ) : (
-        <p className="hint">Tylko do odczytu. Zmieniać można dziś i 3 poprzednie dni.</p>
+      {goals.length > 0 && (
+        <fieldset className="date-picker">
+          <legend>Odznaczam dla dnia</legend>
+          <div>
+            {weekDays(weekStart).map((d) => (
+              <button
+                key={d}
+                type="button"
+                aria-pressed={d === date}
+                aria-label={dayTitle(d)}
+                disabled={d > today}
+                onClick={() => pickDate(d)}
+              >
+                <small>{d === today ? 'dziś' : WEEKDAYS[weekdayOf(d)]}</small>
+                {dayNumber(d)}
+              </button>
+            ))}
+          </div>
+          {oldDay.isLocked(date) && (
+            <p className="hint">Starszy dzień: przed zmianą aplikacja poprosi o potwierdzenie.</p>
+          )}
+        </fieldset>
       )}
 
       {goals.length === 0 && <p className="empty">W tym tygodniu nie ma celów.</p>}
-      <ul className="list">
+      <SortableList
+        ids={goals.map((g) => g.id)}
+        disabled={!isThisWeek}
+        onReorder={(ids) => store.saveOrder('weeklyGoals', reorder(data.weeklyGoals, ids))}
+      >
         {goals.map((goal) => {
           const target = targetInWeek(goal, weekStart);
           const ticks = ticksInWeek(data.days, goal.id, weekStart);
           const missing = Math.max(0, target - ticks.length);
           return (
-            <li key={goal.id} className="goal is-weekly tinted" style={tint(appearanceOf(goal, 'weekly').color)}>
+            <SortableItem
+              key={goal.id}
+              id={goal.id}
+              className="goal is-weekly tinted"
+              style={tint(appearanceOf(goal, 'weekly').color)}
+            >
               <div className="goal-head">
                 <IconTile
                   item={goal}
@@ -102,7 +127,6 @@ export function WeekScreen({ today }: { today: DateStr }) {
                     type="button"
                     className={i < target ? 'box is-done' : 'box is-done is-extra'}
                     aria-label={`Cofnij odznaczenie: ${goal.name}, ${dayTitle(on)}`}
-                    disabled={!isEditable(on, today)}
                     onClick={() => change(goal, -1, on)}
                   >
                     <Icon name="check" />
@@ -115,11 +139,10 @@ export function WeekScreen({ today }: { today: DateStr }) {
                     type="button"
                     className="box"
                     aria-label={`Odznacz: ${goal.name}`}
-                    disabled={!date}
-                    onClick={() => date && change(goal, 1, date)}
+                    onClick={() => change(goal, 1, date)}
                   />
                 ))}
-                {missing === 0 && date && (
+                {missing === 0 && (
                   <button
                     type="button"
                     className="box is-add"
@@ -130,12 +153,14 @@ export function WeekScreen({ today }: { today: DateStr }) {
                   </button>
                 )}
               </div>
-            </li>
+            </SortableItem>
           );
         })}
-      </ul>
+      </SortableList>
+      {isThisWeek && goals.length > 0 && store.isGuest && <GestureHint />}
       {isThisWeek && <AddButton label="Dodaj cel tygodniowy" onClick={() => setEditing('new')} />}
 
+      {oldDay.dialog}
       {editing && (
         <WeeklyGoalDialog
           goal={editing === 'new' ? null : editing}

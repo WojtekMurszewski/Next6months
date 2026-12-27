@@ -1,19 +1,22 @@
 import { useState } from 'react';
 import { newId } from '../data/store';
-import { addDays, isEditable, weekDays, weekStartOf, weekdayOf } from '../logic/dates';
+import { addDays, weekDays, weekStartOf, weekdayOf } from '../logic/dates';
 import {
   archiveHabit, changeSchedule, createHabit, dayStatus, isDone, plannedHabits, toggleHabit,
   type DayStatus,
 } from '../logic/habits';
+import { reorder } from '../logic/order';
 import type { DateStr, Habit } from '../logic/types';
 import { AppearancePicker, IconTile } from '../ui/AppearancePicker';
 import { appearanceOf, tint } from '../ui/appearance';
 import {
-  AddButton, ConfirmButton, FormDialog, Icon, NameField, Pager,
+  AddButton, ConfirmButton, FormDialog, GestureHint, Icon, NameField, Pager,
 } from '../ui/components';
 import { WEEKDAYS, WEEKDAYS_LONG, dayNumber, dayTitle, weekTitle } from '../ui/format';
 import { useStore } from '../ui/hooks';
 import { NoteField } from '../ui/NoteField';
+import { SortableItem, SortableList } from '../ui/Sortable';
+import { useOldDayGuard } from '../ui/useOldDayGuard';
 
 const STATUS_LABEL: Record<DayStatus, string> = {
   all: 'wszystko zrobione',
@@ -29,8 +32,8 @@ export function TodayScreen({ today }: { today: DateStr }) {
 
   const weekStart = weekStartOf(selected);
   const isToday = selected === today;
-  const editable = isEditable(selected, today);
-  const day = data.days[selected];
+  const oldDay = useOldDayGuard(today);
+  const locked = oldDay.isLocked(selected);
   const planned = plannedHabits(data.habits, selected);
   const doneCount = planned.filter((h) => isDone(data.days, h.id, selected)).length;
   // Habits not scheduled today still need a way to be edited.
@@ -38,10 +41,18 @@ export function TodayScreen({ today }: { today: DateStr }) {
     ? data.habits.filter((h) => !planned.includes(h) && (!h.archivedFrom || h.archivedFrom > today))
     : [];
 
+  const select = (date: DateStr) => {
+    if (date !== selected) oldDay.reset();
+    setSelected(date);
+  };
   const moveWeek = (n: number) => {
     const target = addDays(selected, n * 7);
-    setSelected(target > today ? today : target);
+    select(target > today ? today : target);
   };
+  const toggle = (habit: Habit) =>
+    oldDay.guard(selected, () =>
+      store.saveDay(selected, toggleHabit(store.getData().days[selected], habit, selected, today)),
+    );
 
   return (
     <>
@@ -65,7 +76,7 @@ export function TodayScreen({ today }: { today: DateStr }) {
               aria-pressed={date === selected}
               aria-label={future ? dayTitle(date) : `${dayTitle(date)}, ${STATUS_LABEL[status]}`}
               disabled={future}
-              onClick={() => setSelected(date)}
+              onClick={() => select(date)}
             >
               <span>{WEEKDAYS[i]}</span>
               <span className={`day-mark ${status}`}>{status === 'all' && <Icon name="check" />}</span>
@@ -80,11 +91,27 @@ export function TodayScreen({ today }: { today: DateStr }) {
           <h2>{isToday ? 'Nawyki na dziś' : dayTitle(selected)}</h2>
           {planned.length > 0 && <span className="count">{doneCount} z {planned.length}</span>}
         </div>
-        {!editable && <p className="hint">Tylko do odczytu. Zmieniać można dziś i 3 poprzednie dni.</p>}
+        {locked && (
+          <p className="hint">
+            Starszy dzień jest zabezpieczony przed przypadkową zmianą.{' '}
+            <button type="button" className="link" onClick={() => oldDay.guard(selected, () => {})}>
+              Odblokuj
+            </button>
+          </p>
+        )}
         {planned.length === 0 && <p className="empty">Na ten dzień nie ma zaplanowanych nawyków.</p>}
-        <ul className="list">
+        <SortableList
+          ids={planned.map((h) => h.id)}
+          disabled={!isToday}
+          onReorder={(ids) => store.saveOrder('habits', reorder(data.habits, ids))}
+        >
           {planned.map((habit) => (
-            <li key={habit.id} className="habit tinted" style={tint(appearanceOf(habit, 'habit').color)}>
+            <SortableItem
+              key={habit.id}
+              id={habit.id}
+              className="habit tinted"
+              style={tint(appearanceOf(habit, 'habit').color)}
+            >
               <IconTile
                 item={habit}
                 kind="habit"
@@ -96,15 +123,15 @@ export function TodayScreen({ today }: { today: DateStr }) {
                 role="checkbox"
                 className="habit-toggle"
                 aria-checked={isDone(data.days, habit.id, selected)}
-                disabled={!editable}
-                onClick={() => store.saveDay(selected, toggleHabit(day, habit, selected, today))}
+                onClick={() => toggle(habit)}
               >
                 <span className="name">{habit.name}</span>
                 <span className="tick"><Icon name="check" /></span>
               </button>
-            </li>
+            </SortableItem>
           ))}
-        </ul>
+        </SortableList>
+        {isToday && store.isGuest && <GestureHint />}
         {others.length > 0 && (
           <>
             <h3>W inne dni</h3>
@@ -130,9 +157,16 @@ export function TodayScreen({ today }: { today: DateStr }) {
 
       <section>
         <h2><label htmlFor="note">Notatka</label></h2>
-        <NoteField key={selected} date={selected} today={today} editable={editable} />
+        <NoteField
+          key={selected}
+          date={selected}
+          today={today}
+          locked={locked}
+          onLockedClick={() => oldDay.guard(selected, () => {})}
+        />
       </section>
 
+      {oldDay.dialog}
       {editing && (
         <HabitDialog
           habit={editing === 'new' ? null : editing}

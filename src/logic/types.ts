@@ -15,6 +15,8 @@ export interface Habit {
   /** Keys from ui/appearance.ts; missing in older items. */
   icon?: string;
   color?: string;
+  /** Position set by dragging, see order.ts. */
+  order?: number;
   schedule: ScheduleEntry[];
   activeFrom: DateStr;
   /** First day on which the habit is no longer active. */
@@ -32,6 +34,8 @@ export interface WeeklyGoal {
   /** Keys from ui/appearance.ts; missing in older items. */
   icon?: string;
   color?: string;
+  /** Position set by dragging, see order.ts. */
+  order?: number;
   targets: TargetEntry[];
   activeFrom: DateStr;
   /** Monday of the first week in which the goal is no longer active. */
@@ -50,6 +54,8 @@ export interface YearGoal {
   /** Keys from ui/appearance.ts; missing in older items. */
   icon?: string;
   color?: string;
+  /** Position set by dragging, see order.ts. */
+  order?: number;
   target: number;
   entries: YearGoalEntry[];
 }

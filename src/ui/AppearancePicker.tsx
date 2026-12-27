@@ -29,7 +29,6 @@ export function IconTile(props: {
       onClick={props.onEdit}
     >
       {drawing}
-      <span className="tile-badge"><Icon name="edit" /></span>
     </button>
   );
 }

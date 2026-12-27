@@ -32,6 +32,12 @@ describe('guest store', () => {
     expect(calls).toBe(2);
   });
 
+  it('changes the order', () => {
+    const store = createGuestStore(createSampleData('2026-12-24'));
+    store.saveOrder('habits', { water: 1, reading: 0 });
+    expect(store.getData().habits.slice(0, 2).map((h) => h.order)).toEqual([1, 0]);
+  });
+
   it('deletes an item together with its ticks', () => {
     const store = createGuestStore(createSampleData('2026-12-24'));
     store.deleteHabit('water');

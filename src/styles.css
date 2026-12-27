@@ -96,9 +96,18 @@ header h1 { flex: 1; }
 .start-actions { display: grid; gap: 10px; width: 100%; margin-top: 16px; }
 .loading { display: grid; place-items: center; min-height: 90dvh; color: var(--muted); }
 .notice { width: 100%; padding: 12px; border-radius: 10px; background: var(--banner); color: var(--on-banner); }
-.guest-banner { display: flex; align-items: center; gap: 8px; }
+/* Stays on screen while scrolling, so there is always a way out of guest mode. */
+.guest-banner {
+  position: sticky;
+  top: calc(8px + env(safe-area-inset-top));
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-shadow: 0 0 0 8px var(--bg);
+}
 .guest-banner p { flex: 1; }
-.guest-banner button { flex: none; min-width: 44px; min-height: 44px; padding: 0 8px; border: 0; background: none; font-weight: 700; text-decoration: underline; }
+.guest-banner button { flex: none; min-width: 44px; min-height: 44px; padding: 0 14px; border: 1.5px solid currentColor; border-radius: 10px; background: none; font-weight: 700; }
 .guest-banner {
   padding: 8px 12px;
   border-radius: 10px;
@@ -237,19 +246,45 @@ textarea:read-only { border-color: var(--line); background: none; }
   color: var(--on-accent);
 }
 .tile .icon { width: 26px; height: 26px; }
-.tile-badge {
+button.tile { transition: transform 0.12s; }
+button.tile:active { transform: scale(0.9); }
+
+/* Holding a row starts dragging, so it must not select text or open the system menu. */
+.sortable { position: relative; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+/* Pressing in starts after a moment, so a plain tap or scrolling does not show it. */
+.is-movable:active { transform: scale(0.975); transition: transform 0.2s 0.13s; }
+.is-sorting .is-movable { opacity: 0.5; }
+.is-placeholder { background: none; box-shadow: none; outline: 2px dashed var(--accent); outline-offset: -2px; }
+.is-placeholder > * { visibility: hidden; }
+
+.drag-overlay { margin: 0; padding: 0; list-style: none; cursor: grabbing; }
+.is-lifted {
+  position: relative;
+  height: 100%;
+  box-shadow: 0 14px 32px rgb(0 0 0 / 0.4), 0 0 0 2px var(--accent);
+  transform: scale(1.04);
+  transition: transform 0.2s, box-shadow 0.2s;
+  animation: lift 0.24s ease-out;
+}
+.is-dropping .is-lifted { box-shadow: none; transform: none; }
+.drag-handle {
   position: absolute;
-  right: -5px;
-  bottom: -5px;
+  top: -14px;
+  left: calc(50% - 14px);
   display: grid;
   place-items: center;
-  width: 20px;
-  height: 20px;
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
-  background: var(--surface);
-  color: var(--text);
+  background: var(--accent);
+  color: var(--on-accent);
 }
-.tile-badge .icon { width: 13px; height: 13px; }
+.drag-handle .icon { width: 18px; height: 18px; }
+@keyframes lift {
+  from { transform: scale(0.975); }
+  60% { transform: scale(1.06); }
+}
+
 /* Ticking happens on the right, under the thumb. */
 .goal.is-weekly { padding: 12px 14px 14px; border-radius: 18px; }
 .is-weekly .goal-head { gap: 12px; margin: 0 0 12px; }
@@ -293,7 +328,10 @@ textarea:read-only { border-color: var(--line); background: none; }
   border-radius: 12px;
   background: var(--surface);
 }
-.date-picker button { max-width: 25%; }
+.date-picker div { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+.date-picker button { display: grid; place-content: center; min-height: 48px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.date-picker button:disabled { border-color: var(--line); opacity: 0.45; }
+.date-picker small { font-size: 0.75rem; }
 [aria-pressed='true']:is(.date-picker *, .weekday-picker *, .segments *) {
   border-color: var(--accent);
   background: var(--accent);
@@ -344,7 +382,7 @@ dialog .hint { margin: 0; }
 .button.is-asking { border-color: var(--danger); }
 .dialog-extra { display: grid; gap: 4px; }
 .confirm p { margin-bottom: 8px; font-size: 0.875rem; }
-.link { min-height: 44px; padding: 0; border: 0; background: none; color: var(--accent); }
+.link { min-width: 44px; min-height: 44px; padding: 0; text-decoration: underline; border: 0; background: none; color: var(--accent); }
 .link:disabled { visibility: hidden; }
 
 .color-picker { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
@@ -394,5 +432,8 @@ dialog .hint { margin: 0; }
 .legend .cell { width: 14px; height: 14px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .progress span { transition: none; }
+  .progress span, button.tile { transition: none; }
+  .sortable { transition: none !important; }
+  .is-movable:active { transform: none; }
+  .is-lifted { animation: none; transition: none; transform: none; }
 }

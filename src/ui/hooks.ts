@@ -1,14 +1,25 @@
-import { createContext, useContext, useEffect, useState, useSyncExternalStore } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import type { DataStore } from '../data/store';
 import { toDateStr } from '../logic/dates';
+import { sortByOrder } from '../logic/order';
 import type { DateStr } from '../logic/types';
 
 export const StoreContext = createContext<DataStore | null>(null);
 
+/** The store and its data, with every list in the order chosen by the user. */
 export function useStore() {
   const store = useContext(StoreContext);
   if (!store) throw new Error('StoreContext is missing');
-  const data = useSyncExternalStore(store.subscribe, store.getData);
+  const raw = useSyncExternalStore(store.subscribe, store.getData);
+  const data = useMemo(
+    () => ({
+      ...raw,
+      habits: sortByOrder(raw.habits),
+      weeklyGoals: sortByOrder(raw.weeklyGoals),
+      yearGoals: sortByOrder(raw.yearGoals),
+    }),
+    [raw],
+  );
   return { store, data };
 }
 

@@ -39,10 +39,10 @@ describe('ticking', () => {
     expect(changeTicks(once, goal('gym', 4), -1, today, today).weekly).toEqual({});
     expect(changeTicks(undefined, goal('gym', 4), -1, today, today).weekly).toEqual({});
   });
-  it('respects the edit window, also across the week boundary', () => {
-    expect(changeTicks(undefined, goal('gym', 4), 1, '2026-12-20', today).weekly).toEqual({});
+  it('works on old days, but not in the future or before the goal started', () => {
+    expect(changeTicks(undefined, goal('gym', 4), 1, '2026-12-02', today).weekly).toEqual({ gym: 1 });
+    expect(changeTicks(undefined, goal('gym', 4), 1, '2026-11-20', today).weekly).toEqual({});
     expect(changeTicks(undefined, goal('gym', 4), 1, '2026-12-25', today).weekly).toEqual({});
-    expect(changeTicks(undefined, goal('gym', 4), 1, '2026-12-18', week).weekly).toEqual({ gym: 1 });
   });
 });
 
