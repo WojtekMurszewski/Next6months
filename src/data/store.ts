@@ -15,6 +15,7 @@ export interface DataStore {
   /** Positions by item id, see reorder() in logic/order.ts. */
   saveOrder(list: ListName, positions: Record<string, number>): void;
   savePalette(colors: string[]): void;
+  saveAccent(color: string): void;
   /** Deleting also removes the item's ticks from every day. */
   deleteHabit(id: string): void;
   deleteWeeklyGoal(id: string): void;

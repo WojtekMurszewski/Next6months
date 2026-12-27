@@ -3,7 +3,7 @@ import {
   type DocumentData, type Firestore, type QuerySnapshot,
 } from 'firebase/firestore';
 import { DEFAULT_PALETTE, normalizePalette } from '../logic/palette';
-import { EMPTY_DAY, type Day, type Days } from '../logic/types';
+import { DEFAULT_ACCENT, EMPTY_DAY, type Day, type Days } from '../logic/types';
 import { createMemory, datesWithTicks, upsert, withOrder, without, withoutTicks } from './memory';
 import type { DataStore } from './store';
 
@@ -39,20 +39,31 @@ export function dayPatch(before: Day, after: Day, remove: () => unknown): Docume
 }
 
 export function createFirestoreStore(db: Firestore, uid: string, callbacks: Callbacks): FirestoreStore {
-  const memory = createMemory({ habits: [], weeklyGoals: [], yearGoals: [], days: {}, palette: DEFAULT_PALETTE });
+  const memory = createMemory({
+    habits: [],
+    weeklyGoals: [],
+    yearGoals: [],
+    days: {},
+    palette: DEFAULT_PALETTE,
+    accent: DEFAULT_ACCENT,
+  });
   const { getData, update } = memory;
   const path = (name: string) => collection(db, 'users', uid, name);
   const paletteDoc = doc(db, 'users', uid, 'settings', 'palette');
+  const appearanceDoc = doc(db, 'users', uid, 'settings', 'appearance');
   // Offline, these promises stay pending until the connection is back; never await them in the UI.
   const run = (write: Promise<void>) => void write.catch(callbacks.onError);
 
-  const waiting = new Set(['habits', 'weeklyGoals', 'yearGoals', 'days']);
+  const waiting = new Set(['habits', 'weeklyGoals', 'yearGoals', 'days', 'appearance']);
+  const arrived = (name: string) => {
+    if (waiting.delete(name) && waiting.size === 0) callbacks.onReady();
+  };
   const listen = (name: string, apply: (snapshot: QuerySnapshot) => void) =>
     onSnapshot(
       path(name),
       (snapshot) => {
         apply(snapshot);
-        if (waiting.delete(name) && waiting.size === 0) callbacks.onReady();
+        arrived(name);
       },
       callbacks.onError,
     );
@@ -68,6 +79,16 @@ export function createFirestoreStore(db: Firestore, uid: string, callbacks: Call
       for (const d of s.docs) days[d.id] = { ...EMPTY_DAY, ...d.data() };
       update({ days });
     }),
+    // Waited for, so that the app never flashes in the default colour first.
+    onSnapshot(
+      appearanceDoc,
+      (d) => {
+        const accent: unknown = d.data()?.accent;
+        update({ accent: typeof accent === 'string' ? accent : DEFAULT_ACCENT });
+        arrived('appearance');
+      },
+      callbacks.onError,
+    ),
     // Not needed to start the app: the default palette is used until this arrives.
     onSnapshot(
       paletteDoc,
@@ -115,6 +136,10 @@ export function createFirestoreStore(db: Firestore, uid: string, callbacks: Call
       if (Object.keys(patch).length === 0) return;
       update({ days: { ...getData().days, [date]: day } });
       run(setDoc(doc(path('days'), date), patch, { merge: true }));
+    },
+    saveAccent(accent) {
+      update({ accent });
+      run(setDoc(appearanceDoc, { accent }));
     },
     savePalette(palette) {
       update({ palette });

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { contrast } from '../logic/color';
 import { DEFAULT_PALETTE } from '../logic/palette';
-import { BACKGROUNDS, COLORS, ICONS, appearanceOf, shades } from './appearance';
+import { ACCENTS, BACKGROUNDS, COLORS, ICONS, accentShades, appearanceOf, shades } from './appearance';
 
 const css = readFileSync('src/styles.css', 'utf8');
 /** Reads a theme variable: the first definition is the light theme, the second the dark one. */
@@ -24,6 +24,27 @@ describe('colours', () => {
     }
     expect(contrast(s.edge, themeColor('surface', theme))).toBeGreaterThanOrEqual(1.6);
   });
+  const accents = [...Object.keys(ACCENTS), ...DEFAULT_PALETTE, ...EXTREMES].flatMap((color) =>
+    (['light', 'dark'] as const).map((theme) => ({ color, theme })),
+  );
+  it.each(accents)('$color works as the app colour in the $theme theme', ({ color, theme }) => {
+    const { fill, onFill, edge, accent, onAccent } = accentShades(color, theme);
+    expect(contrast(accent, onAccent)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(fill, onFill)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(edge, themeColor('surface', theme))).toBeGreaterThanOrEqual(1.6);
+    for (const [background, min] of [['surface', 4.5], ['bg', 4.5], ['missed', 3], ['line', 3]] as const) {
+      expect(contrast(accent, themeColor(background, theme))).toBeGreaterThanOrEqual(min);
+    }
+  });
+  it('falls back to green for an unknown app colour', () => {
+    expect(accentShades('nope', 'light').fill).toBe(ACCENTS.green.hex);
+  });
+  it('starts in the same green as the stylesheet', () => {
+    for (const theme of ['light', 'dark'] as const) {
+      expect(accentShades('green', theme).accent).toBe(themeColor('accent', theme));
+    }
+    expect(themeColor('fill', 'light')).toBe(ACCENTS.green.hex);
+  });
   it('shows a chosen colour exactly, in both themes', () => {
     expect(shades('#7fb0ff', 'light').fill).toBe('#7fb0ff');
     expect(shades('#7fb0ff', 'dark').fill).toBe('#7fb0ff');
@@ -38,7 +59,9 @@ describe('colours', () => {
     for (const theme of ['light', 'dark'] as const) {
       expect(BACKGROUNDS[theme]).toEqual({
         surface: themeColor('surface', theme),
+        page: themeColor('bg', theme),
         hardest: themeColor('missed', theme),
+        text: themeColor('text', theme),
       });
     }
   });

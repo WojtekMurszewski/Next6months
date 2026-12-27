@@ -78,6 +78,10 @@ export interface AppData {
   days: Days;
   /** Colours offered when choosing one, "#rrggbb"; items do not refer to it. */
   palette: string[];
+  /** Colour of the app itself: a name from ui/appearance.ts or "#rrggbb". */
+  accent: string;
 }
+
+export const DEFAULT_ACCENT = 'green';
 
 export const EMPTY_DAY: Day = { habits: {}, weekly: {}, note: '' };

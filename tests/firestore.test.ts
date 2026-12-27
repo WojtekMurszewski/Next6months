@@ -156,6 +156,19 @@ describe('firestore store', () => {
     await assertFails(getDoc(doc(as('second'), 'users/owner/settings/palette')));
   });
 
+  it('saves the app colour and has it before the app starts', async () => {
+    const store = await open(as('owner'));
+    expect(store.getData().accent).toBe('green');
+    store.saveAccent('#7fb0ff');
+    await vi.waitFor(async () =>
+      expect(await read('users/owner/settings/appearance')).toEqual({ accent: '#7fb0ff' }),
+    );
+    store.close();
+    const again = await open(as('owner'));
+    expect(again.getData().accent).toBe('#7fb0ff');
+    again.close();
+  });
+
   it('reports a denied account instead of staying silent', async () => {
     await expect(open(as('stranger'), 'stranger')).rejects.toThrow();
   });

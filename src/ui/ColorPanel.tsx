@@ -203,7 +203,11 @@ export function ColorPanel(props: {
           style={{ '--hue': `hsl(${hsv.h} 100% 50%)` } as CSSProperties}
           onChange={(e) => change({ ...hsv, h: Number(e.target.value) })}
         />
-        <HexField hex={hex} onChange={(value) => change(hexToHsv(value))} />
+        {adding && (
+          <div className="hex-reveal">
+            <HexField hex={hex} onChange={(value) => change(hexToHsv(value))} />
+          </div>
+        )}
       </div>
     </dialog>,
     document.body,

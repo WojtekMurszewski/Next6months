@@ -1,41 +1,40 @@
 :root {
   color-scheme: light;
-  --bg: #f4f6f3;
+  --bg: #f5f5f5;
   --surface: #ffffff;
-  --text: #17211c;
-  --muted: #56635c;
-  --line: #d8dfd9;
-  --control: #7d8b83;
-  --accent: #15784f;
+  --text: #1b1b1b;
+  --muted: #5e5e5e;
+  --line: #dcdcdc;
+  --control: #858585;
+  /* Defaults; the chosen app colour replaces them, see useAccent(). */
+  --accent: #287f52;
   --on-accent: #ffffff;
-  --accent-soft: #dcefe4;
-  --missed: #cfd7d1;
+  --missed: #d4d4d4;
   --banner: #fbeecb;
   --on-banner: #57430c;
   --danger: #a8321f;
 }
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --bg: #111714;
-  --surface: #1b231f;
-  --text: #e9efeb;
-  --muted: #a2afa8;
-  --line: #303b35;
-  --control: #728078;
-  --accent: #52c78f;
-  --on-accent: #08291a;
-  --accent-soft: #1f3d2f;
-  --missed: #3d4943;
+  --bg: #121212;
+  --surface: #1e1e1e;
+  --text: #ececec;
+  --muted: #a8a8a8;
+  --line: #363636;
+  --control: #7a7a7a;
+  --accent: #6cc496;
+  --on-accent: #000000;
+  --missed: #454545;
   --banner: #3a3013;
   --on-banner: #f3dd9c;
   --danger: #ff9a86;
 }
 
 /*
- * An item's own colour, see ui/appearance.ts. "fill" is the exact colour, for tiles and boxes;
+ * The colour of an item, or of the app outside of items, see ui/appearance.ts. "fill" is the exact colour, for tiles and boxes;
  * "accent" is a shade of it that stands out from the background, for thin things.
  */
-:root { --fill: var(--accent); --on-fill: var(--on-accent); --edge: var(--accent); }
+:root { --fill: #6cc496; --on-fill: #000000; --edge: #6cc496; }
 .tinted {
   --fill: var(--light-fill);
   --on-fill: var(--light-on-fill);
@@ -173,7 +172,7 @@ nav button[aria-current] { color: var(--accent); font-weight: 700; }
 .day.is-today .day-number { color: var(--accent); font-weight: 800; }
 .day:disabled { opacity: 0.45; }
 .day-mark { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--line); }
-.day-mark.all { background: var(--accent); color: var(--on-accent); }
+.day-mark.all { background: var(--fill); color: var(--on-fill); box-shadow: inset 0 0 0 2px var(--edge); }
 .day-mark.partial { background: none; border: 3px solid var(--accent); }
 .day-mark .icon { width: 18px; height: 18px; stroke-width: 3; }
 
@@ -353,9 +352,10 @@ button.tile:active { transform: scale(0.9); }
 .date-picker button:disabled { border-color: var(--line); opacity: 0.45; }
 .date-picker small { font-size: 0.75rem; }
 [aria-pressed='true']:is(.date-picker *, .weekday-picker *, .segments *) {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--on-accent);
+  border-color: var(--edge);
+  background: var(--fill);
+  color: var(--on-fill);
+  box-shadow: inset 0 0 0 1px var(--edge);
   font-weight: 700;
 }
 .segments { margin-top: 14px; }
@@ -403,6 +403,30 @@ dialog {
 }
 .editor-head .icon-button { color: var(--text); }
 .editor-head p { color: var(--muted); font-size: 0.875rem; }
+.settings { padding: 0 16px calc(24px + env(safe-area-inset-bottom)); }
+.settings h3 { margin: 0 0 10px; }
+/* Widths follow the text, so the longest label keeps its padding. */
+.settings .segments { display: flex; margin-top: 0; }
+.settings .segments button { flex: 1 1 auto; padding: 0 10px; font-size: 0.875rem; }
+.settings .hint { margin-top: 10px; }
+/* Four in a row: eight 44 px targets do not fit side by side on a phone. */
+.accent-picker { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.accent-picker button { min-width: 0; min-height: 44px; padding: 3px; border: 0; background: none; border-radius: 15px; }
+.accent-picker span {
+  display: grid;
+  place-items: center;
+  height: 42px;
+  border-radius: 12px;
+  background: var(--fill);
+  color: var(--on-fill);
+  box-shadow: inset 0 0 0 1.5px var(--edge);
+}
+.accent-picker .icon { width: 18px; height: 18px; stroke-width: 3; }
+.accent-picker [aria-pressed='true'] { box-shadow: 0 0 0 2px var(--text); }
+.own-color { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 12px; background: var(--surface); }
+.own-color[aria-pressed='true'] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.account { margin-bottom: 12px; overflow-wrap: anywhere; }
+
 .editor-save {
   position: sticky;
   bottom: 0;
@@ -544,7 +568,7 @@ dialog .hint { margin: 0; }
   background: none;
   font-weight: 600;
 }
-.button.primary { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+.button.primary { border-color: var(--edge); background: var(--fill); color: var(--on-fill); }
 .button.primary:disabled { opacity: 0.45; }
 .button.danger { border-color: transparent; color: var(--danger); }
 .button.quiet { border-color: transparent; color: var(--muted); }
@@ -597,6 +621,7 @@ dialog:focus { outline: none; }
 @keyframes pop-out { to { opacity: 0; transform: scale(0.97); } }
 @keyframes sheet-in { from { opacity: 0.4; transform: translateY(100%); } }
 @keyframes sheet-out { to { opacity: 0.4; transform: translateY(100%); } }
+@keyframes grow-in { from { grid-template-rows: 0fr; opacity: 0; } }
 @keyframes tick-in { from { transform: scale(0.4); } 60% { transform: scale(1.15); } }
 dialog { animation: pop-in 0.18s ease-out; }
 dialog[data-closing] { animation: pop-out 0.14s ease-in forwards; pointer-events: none; }
@@ -606,11 +631,13 @@ dialog::backdrop { animation: fade-in 0.2s; }
 dialog[data-closing]::backdrop { animation: fade-out 0.2s forwards; }
 .screen { animation: rise-in 0.2s ease-out; }
 .icon-picker, .confirm p { animation: rise-in 0.18s ease-out; }
+.hex-reveal { display: grid; grid-template-rows: 1fr; animation: grow-in 0.25s ease-out; }
+.hex-reveal > * { min-height: 0; overflow: clip; overflow-clip-margin: 6px; }
 .tick, .box, .weekday-picker button, .date-picker button, .segments button { transition: background-color 0.15s, border-color 0.15s, color 0.15s; }
 [aria-checked='true'] .tick .icon { animation: tick-in 0.22s ease-out; }
 
 @media (prefers-reduced-motion: reduce) {
-  dialog, dialog::backdrop, .screen, .icon-picker, .confirm p, .tick .icon { animation: none !important; }
+  dialog, dialog::backdrop, .screen, .icon-picker, .confirm p, .hex-reveal, .tick .icon { animation: none !important; }
   .progress span, button.tile { transition: none; }
   .sortable { transition: none !important; }
   .is-movable:active { transform: none; }

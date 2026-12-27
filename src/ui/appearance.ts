@@ -4,7 +4,7 @@ import {
   Phone, PiggyBank, Pill, Plane, Sprout, Trophy, Users, Waves, type LucideIcon,
 } from 'lucide-react';
 import type { CSSProperties } from 'react';
-import { contrast, parseHex, readableOn, textOn } from '../logic/color';
+import { contrast, hexToHsv, parseHex, readableOn, textOn } from '../logic/color';
 import { DEFAULT_PALETTE } from '../logic/palette';
 
 /** Keys are stored in the database: labels and drawings may change, keys may not. */
@@ -57,12 +57,12 @@ export const COLORS = {
 };
 
 /**
- * Theme backgrounds from styles.css: the item's surface, and the one closest to the
- * colours, i.e. the hardest to stand out from.
+ * Theme backgrounds from styles.css: rows, the page behind them, and the one closest to the
+ * colours, i.e. the hardest to stand out from. Also the text colour.
  */
 export const BACKGROUNDS = {
-  light: { surface: '#ffffff', hardest: '#cfd7d1' },
-  dark: { surface: '#1b231f', hardest: '#3d4943' },
+  light: { surface: '#ffffff', page: '#f5f5f5', hardest: '#d4d4d4', text: '#1b1b1b' },
+  dark: { surface: '#1e1e1e', page: '#121212', hardest: '#454545', text: '#ececec' },
 };
 /** Below this contrast a filled tile or box blends into its row and gets an outline. */
 const BLENDS = 1.6;
@@ -78,7 +78,7 @@ export interface Appearance {
 
 const DEFAULT_ICON: Record<ItemKind, IconKey> = { habit: 'check', weekly: 'dumbbell', year: 'flag' };
 
-const isNamed = (color: string): color is ColorKey => Object.hasOwn(COLORS, color);
+export const isNamed = (color: string): color is ColorKey => Object.hasOwn(COLORS, color);
 
 /** Fills in defaults for new items (null) and for ones saved without an icon or colour. */
 export function appearanceOf(
@@ -106,6 +106,39 @@ export function shades(color: string, theme: 'light' | 'dark') {
     onInk: textOn(ink),
     edge: contrast(fill, surface) < BLENDS ? ink : fill,
   };
+}
+
+/** Ready-made colours of the app itself. Keys are stored in the database. */
+export const ACCENTS = {
+  white: { label: 'Biały', hex: '#ffffff' },
+  black: { label: 'Czarny', hex: '#262626' },
+  gray: { label: 'Szary', hex: '#a6adb8' },
+  beige: { label: 'Beżowy', hex: '#e0c496' },
+  green: { label: 'Zielony', hex: '#6cc496' },
+  red: { label: 'Czerwony', hex: '#f08a84' },
+  blue: { label: 'Niebieski', hex: '#79b0ee' },
+  purple: { label: 'Fioletowy', hex: '#ae98ec' },
+};
+export type AccentKey = keyof typeof ACCENTS;
+
+/** The saved app colour as "#rrggbb"; anything unknown becomes the default green. */
+export const accentHex = (saved: string): string =>
+  Object.hasOwn(ACCENTS, saved) ? ACCENTS[saved as AccentKey].hex : (parseHex(saved) ?? ACCENTS.green.hex);
+
+/**
+ * The app's own colour in one theme: "fill" is exact, for buttons and selections. "accent" is
+ * also used for small text, so it needs more contrast than an item's ink.
+ */
+export function accentShades(saved: string, theme: 'light' | 'dark') {
+  const { surface, page, hardest, text } = BACKGROUNDS[theme];
+  const fill = accentHex(saved);
+  const blends = contrast(fill, surface) < BLENDS;
+  // White on white or black on black: a grey would look the same as an unselected button.
+  const accent =
+    blends && hexToHsv(fill).s < 0.1
+      ? text
+      : readableOn(readableOn(readableOn(fill, hardest), page, 4.5), surface, 4.5);
+  return { fill, onFill: textOn(fill), edge: blends ? accent : fill, accent, onAccent: textOn(accent) };
 }
 
 /** Use together with className "tinted": everything inside takes this colour. */

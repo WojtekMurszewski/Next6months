@@ -1,8 +1,9 @@
-import { createContext, useContext, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import type { DataStore } from '../data/store';
 import { toDateStr } from '../logic/dates';
 import { sortByOrder } from '../logic/order';
 import type { DateStr } from '../logic/types';
+import { accentShades } from './appearance';
 
 export const StoreContext = createContext<DataStore | null>(null);
 
@@ -39,22 +40,25 @@ export function useToday(): DateStr {
 }
 
 type Theme = 'light' | 'dark';
+export type ThemeChoice = Theme | 'system';
+export type ThemeControl = ReturnType<typeof useTheme>;
+
 const systemDark = () => matchMedia('(prefers-color-scheme: dark)');
 
-function savedTheme(): Theme | null {
+function savedChoice(): ThemeChoice {
   try {
     const value = localStorage.getItem('theme');
-    return value === 'light' || value === 'dark' ? value : null;
+    return value === 'light' || value === 'dark' ? value : 'system';
   } catch {
-    return null;
+    return 'system';
   }
 }
 
-/** Follows the system until the user picks a theme; only that choice is stored. */
+/** Follows the system unless the user picks a theme; only that choice is stored, on this device. */
 export function useTheme() {
-  const [choice, setChoice] = useState(savedTheme);
+  const [choice, setChoice] = useState(savedChoice);
   const [system, setSystem] = useState<Theme>(() => (systemDark().matches ? 'dark' : 'light'));
-  const theme = choice ?? system;
+  const theme = choice === 'system' ? system : choice;
 
   useEffect(() => {
     const query = systemDark();
@@ -63,20 +67,40 @@ export function useTheme() {
     return () => query.removeEventListener('change', onChange);
   }, []);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     document.documentElement.dataset.theme = theme;
     const background = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', background);
   }, [theme]);
 
-  const toggle = () => {
-    const next: Theme = theme === 'dark' ? 'light' : 'dark';
+  const choose = (next: ThemeChoice) => {
     setChoice(next);
     try {
-      localStorage.setItem('theme', next);
+      // index.html reads this too, before the first paint.
+      if (next === 'system') localStorage.removeItem('theme');
+      else localStorage.setItem('theme', next);
     } catch {
       // Storage can be blocked; the choice then lasts until reload.
     }
   };
-  return { theme, toggle };
+  return { theme, choice, choose };
+}
+
+/** Colours the whole app, until the component using it goes away (e.g. after signing out). */
+export function useAccent(color: string, theme: Theme) {
+  useLayoutEffect(() => {
+    const { style } = document.documentElement;
+    const s = accentShades(color, theme);
+    const variables = {
+      '--fill': s.fill,
+      '--on-fill': s.onFill,
+      '--edge': s.edge,
+      '--accent': s.accent,
+      '--on-accent': s.onAccent,
+    };
+    for (const [name, value] of Object.entries(variables)) style.setProperty(name, value);
+    return () => {
+      for (const name of Object.keys(variables)) style.removeProperty(name);
+    };
+  }, [color, theme]);
 }

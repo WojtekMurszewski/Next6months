@@ -18,9 +18,16 @@ Interfejs po polsku. Ze mną rozmawiaj po polsku; kod i nazwy w kodzie po angiel
 ## Wygląd
 - Najpierw telefon (szerokość 360–430 px, Android). Na szerszym ekranie wyśrodkowana kolumna.
 - Dolny pasek: Rok, Dziś, Tydzień, Podsumowanie. Start zawsze na "Dziś".
-- Prawy górny róg: przełącznik jasny/ciemny, zapamiętywany; domyślnie jak w systemie.
+- Prawy górny róg: ikona ustawień (zębatka).
 - Cele dotykowe min. 44 px.
 - Inspiracje: pasek dni z ptaszkami jak w Fitatu, siatka kratek jak w Strive. Nie kopiuj ich logo ani grafik.
+
+### Ustawienia
+- Na całym ekranie, × w lewym górnym rogu; zmiany działają od razu.
+- Kolor aplikacji: gotowe, jasne i łagodne kolory (biały, czarny, szary, beżowy, zielony, czerwony, niebieski, fioletowy; domyślnie zielony) albo własny z panelu wyboru koloru, bez pokazywania numeru koloru. Zapis na koncie właściciela, u gościa się nie zapisuje. Zmienia przyciski, dolny pasek, zaznaczenia, pasek dni i pasek całego tygodnia. Nie zmienia kolorów zadań, czerwonego „Usuń” ani banera gościa. Tło jest neutralne szare.
+- Tryb: jasny, ciemny albo jak w telefonie (domyślnie). Zapis osobno na każdym urządzeniu.
+- Konto: adres e-mail i „Wyloguj” z potwierdzeniem; gość ma „Wyjdź z trybu gościa”.
+- Do dodania po etapie 3: kopia danych do pliku, lista archiwum z przywracaniem.
 
 ### Ikony i kolory
 - Nawyk, cel tygodniowy i cel roczny mają ikonę (ok. 30 do wyboru) i dowolny kolor, wybierane przy dodawaniu i edycji.
@@ -31,7 +38,7 @@ Interfejs po polsku. Ze mną rozmawiaj po polsku; kod i nazwy w kodzie po angiel
 - Wartości domyślne są zawsze ustawione; starsze wpisy bez ikony lub koloru też je dostają.
 
 ### Wybór koloru
-- Panel od góry: „X” (anuluj) i „✓” (zatwierdź), duży podgląd ikony na wybranym kolorze, paleta z polem „+” na własny kolor, kwadrat nasycenia i jasności, suwak odcienia, pole HEX. Bez kłódek i płatnych opcji. Ma działać wygodnie palcem.
+- Panel od góry: „X” (anuluj) i „✓” (zatwierdź), duży podgląd ikony na wybranym kolorze, paleta z polem „+” na własny kolor, kwadrat nasycenia i jasności, suwak odcienia. Pole HEX pojawia się dopiero po „+”, przy dodawaniu koloru. Bez kłódek i płatnych opcji. Ma działać wygodnie palcem.
 - Paleta: domyślnie 9 kolorów (w tym drugi, mocniejszy czerwony), od 1 do 14.
 - „+” najpierw otwiera ustawianie nowego koloru, a do palety dodaje go dopiero „Dodaj” (X rezygnuje). Dodany kolor jest od razu wybrany dla zadania.
 - „Edytuj paletę”: każdy kolor, także domyślny, można zmienić, usunąć lub zastąpić własnym. Jest „Przywróć domyślne”.
@@ -40,7 +47,7 @@ Interfejs po polsku. Ze mną rozmawiaj po polsku; kod i nazwy w kodzie po angiel
 
 ## Ekrany
 ### Dziś
-- Pasek tygodnia (pn–nd): zielony ptaszek = wszystkie zaplanowane nawyki, obwódka = część, puste = nic.
+- Pasek tygodnia (pn–nd): ptaszek w kolorze aplikacji = wszystkie zaplanowane nawyki, obwódka = część, puste = nic.
 - Nawyki: codziennie lub w wybrane dni tygodnia. Dodawanie, edycja, archiwizacja.
 - Na dole notatka do wybranego dnia.
 
@@ -84,6 +91,7 @@ Interfejs po polsku. Ze mną rozmawiaj po polsku; kod i nazwy w kodzie po angiel
 - users/{uid}/yearGoals/{id}: year, title, icon?, color?, order?, target, entries [{id, date}]
 - users/{uid}/days/{YYYY-MM-DD}: habits {habitId: true}, weekly {goalId: liczba}, note
 - users/{uid}/settings/palette: colors ["#rrggbb"] (brak dokumentu = paleta domyślna)
+- users/{uid}/settings/appearance: accent, nazwa koloru albo "#rrggbb" (brak = zielony)
 - color w zadaniach: "#rrggbb"; starsze wpisy mogą mieć nazwę koloru (np. "blue")
 - allowed/{uid}: dokument dodawany ręcznie w konsoli Firebase (lista właścicieli)
 

@@ -1,7 +1,9 @@
 import { addDays, weekStartOf, weekdayOf, yearOf } from '../logic/dates';
 import { isPlannedOn } from '../logic/habits';
 import { DEFAULT_PALETTE } from '../logic/palette';
-import type { AppData, DateStr, Days, Habit, WeeklyGoal, YearGoal } from '../logic/types';
+import {
+  DEFAULT_ACCENT, type AppData, type DateStr, type Days, type Habit, type WeeklyGoal, type YearGoal,
+} from '../logic/types';
 
 const HISTORY_DAYS = 80;
 const EVERY_DAY = [0, 1, 2, 3, 4, 5, 6];
@@ -60,7 +62,7 @@ export function createSampleData(today: DateStr): AppData {
   days[addDays(today, -1)]!.note = 'Dobry dzień. Trening rano, wieczorem dwa rozdziały książki.';
   days[addDays(today, -2)]!.note = 'Mało snu, ale plan prawie zrobiony.';
 
-  return { habits, weeklyGoals, yearGoals: sampleYearGoals(today), days, palette: DEFAULT_PALETTE };
+  return { habits, weeklyGoals, yearGoals: sampleYearGoals(today), days, palette: DEFAULT_PALETTE, accent: DEFAULT_ACCENT };
 }
 
 function habit(id: string, name: string, days: number[], from: DateStr): Habit {

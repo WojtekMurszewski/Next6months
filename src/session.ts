@@ -12,7 +12,7 @@ export type Session =
   | { status: 'denied' }
   /** The owners' list could not be checked, usually because of no connection. */
   | { status: 'error' }
-  | { status: 'owner'; uid: string };
+  | { status: 'owner'; uid: string; email: string | null };
 
 /** The cache lets the app start offline; the security rules still guard every access. */
 async function isAllowed(db: Firestore, uid: string): Promise<boolean> {
@@ -34,7 +34,7 @@ export function useSession() {
       if (!user) return setSession({ status: 'signedOut' });
       setSession({ status: 'loading' });
       const next = await isAllowed(db, user.uid).then(
-        (ok): Session => (ok ? { status: 'owner', uid: user.uid } : { status: 'denied' }),
+        (ok): Session => (ok ? { status: 'owner', uid: user.uid, email: user.email } : { status: 'denied' }),
         (): Session => ({ status: 'error' }),
       );
       if (call === latest) setSession(next);

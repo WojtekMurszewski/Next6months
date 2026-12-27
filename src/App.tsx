@@ -1,18 +1,19 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { createFirestoreStore } from './data/firestoreStore';
 import { createGuestStore } from './data/guestStore';
 import { createSampleData } from './data/sampleData';
 import type { DataStore } from './data/store';
 import { firebase } from './firebase';
 import { toDateStr } from './logic/dates';
+import { SettingsScreen, type Account } from './screens/SettingsScreen';
 import { StartScreen } from './screens/StartScreen';
 import { SummaryScreen } from './screens/SummaryScreen';
 import { TodayScreen } from './screens/TodayScreen';
 import { WeekScreen } from './screens/WeekScreen';
 import { YearScreen } from './screens/YearScreen';
 import { signOut, useSession } from './session';
-import { FormDialog, Icon, IconButton, type IconName } from './ui/components';
-import { StoreContext, useTheme, useToday } from './ui/hooks';
+import { Icon, IconButton, type IconName } from './ui/components';
+import { StoreContext, useAccent, useTheme, useToday, type ThemeControl } from './ui/hooks';
 
 type Tab = 'year' | 'today' | 'week' | 'summary';
 
@@ -40,6 +41,7 @@ export function App() {
       <Shell
         store={guestStore}
         theme={theme}
+        account={{ onLeave: () => setGuestStore(null) }}
         banner={
           <div className="guest-banner" role="status">
             <p><strong>Tryb gościa.</strong> To przykładowe dane, zmiany nie są zapisywane.</p>
@@ -51,7 +53,7 @@ export function App() {
   }
   if (session.status === 'loading') return <Loading />;
   if (session.status === 'owner') {
-    return <OwnerApp key={session.uid} uid={session.uid} theme={theme} />;
+    return <OwnerApp key={session.uid} uid={session.uid} email={session.email} theme={theme} />;
   }
   return (
     <StartScreen
@@ -66,12 +68,9 @@ function Loading() {
   return <p className="loading" role="status">Wczytuję…</p>;
 }
 
-type ThemeControl = ReturnType<typeof useTheme>;
-
-function OwnerApp({ uid, theme }: { uid: string; theme: ThemeControl }) {
+function OwnerApp({ uid, email, theme }: { uid: string; email: string | null; theme: ThemeControl }) {
   const [store, setStore] = useState<DataStore | null>(null);
   const [failed, setFailed] = useState(false);
-  const [leaving, setLeaving] = useState(false);
 
   useEffect(() => {
     const created = createFirestoreStore(firebase!.db, uid, {
@@ -91,19 +90,12 @@ function OwnerApp({ uid, theme }: { uid: string; theme: ThemeControl }) {
   );
   if (!store) return problem ? <main className="start">{problem}</main> : <Loading />;
   return (
-    <>
-      <Shell store={store} theme={theme} banner={problem} onSignOut={() => setLeaving(true)} />
-      {leaving && (
-        <FormDialog
-          title="Wylogować się?"
-          submitLabel="Wyloguj"
-          onSubmit={() => void signOut()}
-          onClose={() => setLeaving(false)}
-        >
-          <p>Dane zostają na Twoim koncie. Zmiany zrobione bez internetu wyślą się po ponownym zalogowaniu na tym urządzeniu.</p>
-        </FormDialog>
-      )}
-    </>
+    <Shell
+      store={store}
+      theme={theme}
+      banner={problem}
+      account={{ email, onLeave: () => void signOut() }}
+    />
   );
 }
 
@@ -111,11 +103,13 @@ function Shell(props: {
   store: DataStore;
   theme: ThemeControl;
   banner: React.ReactNode;
-  onSignOut?: () => void;
+  account: Account;
 }) {
   const today = useToday();
   const [tab, setTab] = useState<Tab>('today');
-  const dark = props.theme.theme === 'dark';
+  const [settings, setSettings] = useState(false);
+  const { accent } = useSyncExternalStore(props.store.subscribe, props.store.getData);
+  useAccent(accent, props.theme.theme);
   const Screen = SCREENS[tab];
 
   // Braces matter: scrollTo() returns a promise in newer browsers, which React rejects.
@@ -127,12 +121,7 @@ function Shell(props: {
     <StoreContext value={props.store}>
       <header>
         <h1>{TABS.find((t) => t.id === tab)?.label}</h1>
-        {props.onSignOut && <IconButton icon="logout" label="Wyloguj" onClick={props.onSignOut} />}
-        <IconButton
-          icon={dark ? 'sun' : 'moon'}
-          label={dark ? 'Włącz jasny motyw' : 'Włącz ciemny motyw'}
-          onClick={props.theme.toggle}
-        />
+        <IconButton icon="settings" label="Ustawienia" onClick={() => setSettings(true)} />
       </header>
       {props.banner}
       <main key={tab} className="screen">
@@ -152,6 +141,9 @@ function Shell(props: {
           </button>
         ))}
       </nav>
+      {settings && (
+        <SettingsScreen theme={props.theme} account={props.account} onClose={() => setSettings(false)} />
+      )}
     </StoreContext>
   );
 }
