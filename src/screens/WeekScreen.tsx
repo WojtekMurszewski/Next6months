@@ -10,9 +10,9 @@ import {
 import { AppearancePicker, IconTile } from '../ui/AppearancePicker';
 import { appearanceOf, tint } from '../ui/appearance';
 import {
-  AddButton, ConfirmButton, FormDialog, GestureHint, Icon, NameField, NumberField, Pager, ProgressBar,
+  AddButton, ConfirmButton, EditorScreen, GestureHint, Icon, NameField, NumberField, Pager, ProgressBar,
 } from '../ui/components';
-import { WEEKDAYS, dayNumber, dayTitle, percent, weekTitle } from '../ui/format';
+import { WEEKDAYS, dayNumber, dayTitle, longDate, percent, weekTitle } from '../ui/format';
 import { useStore } from '../ui/hooks';
 import { SortableItem, SortableList } from '../ui/Sortable';
 import { useOldDayGuard } from '../ui/useOldDayGuard';
@@ -108,13 +108,14 @@ export function WeekScreen({ today }: { today: DateStr }) {
               id={goal.id}
               className="goal is-weekly tinted"
               style={tint(appearanceOf(goal, 'weekly').color)}
+              onEdit={() => setEditing(goal)}
             >
               <div className="goal-head">
                 <IconTile
                   item={goal}
                   kind="weekly"
                   name={goal.name}
-                  onEdit={isThisWeek ? () => setEditing(goal) : undefined}
+                  onEdit={() => setEditing(goal)}
                 />
                 <h3>{goal.name}</h3>
                 <span className="count">{ticks.length} z {target}</span>
@@ -190,38 +191,41 @@ function WeeklyGoalDialog(props: { goal: WeeklyGoal | null; today: DateStr; onCl
   };
 
   return (
-    <FormDialog
-      title={goal ? 'Edytuj cel tygodniowy' : 'Nowy cel tygodniowy'}
+    <EditorScreen
+      label={goal ? 'Edytuj cel tygodniowy' : 'Utwórz cel tygodniowy'}
+      isNew={!goal}
       onClose={props.onClose}
       onSubmit={save}
       canSubmit={name.trim() !== ''}
-      footer={
-        goal && (
-          <div className="dialog-extra">
-            {goal.archivedFrom ? (
-              <p className="hint">Od następnego tygodnia w archiwum.</p>
-            ) : (
-              <ConfirmButton
-                label="Archiwizuj"
-                confirmLabel="Tak, archiwizuj"
-                hint={`Cel zniknie od ${hasTicks ? 'następnego' : 'tego'} tygodnia. Dotychczasowa historia zostanie. W aplikacji nie da się go przywrócić.`}
-                onConfirm={() => store.saveWeeklyGoal(archiveWeeklyGoal(goal, today, data.days))}
-              />
-            )}
-            <ConfirmButton
-              label="Usuń cel"
-              confirmLabel="Tak, usuń na zawsze"
-              hint="Cel zniknie razem z odznaczeniami, także z poprzednich tygodni. Tego nie da się cofnąć."
-              onConfirm={() => store.deleteWeeklyGoal(goal.id)}
-            />
-          </div>
-        )
-      }
     >
       <NameField label="Nazwa" value={name} onChange={setName} />
-      <NumberField label="Ile razy w tygodniu" value={target} min={1} max={MAX_WEEKLY_TARGET} onChange={setTarget} />
       <AppearancePicker value={look} onChange={setLook} />
+      <NumberField label="Ile razy w tygodniu" value={target} min={1} max={MAX_WEEKLY_TARGET} onChange={setTarget} />
       {goal && <p className="hint">Nowa liczba obowiązuje od tego tygodnia. Wcześniejsze zostają bez zmian.</p>}
-    </FormDialog>
+      {goal && (
+        <div className="dialog-extra">
+          {goal.archivedFrom ? (
+            <p className="hint">
+              {goal.archivedFrom > thisWeek
+                ? 'Od następnego tygodnia w archiwum.'
+                : `W archiwum od ${longDate(goal.archivedFrom)}.`}
+            </p>
+          ) : (
+            <ConfirmButton
+              label="Archiwizuj"
+              confirmLabel="Tak, archiwizuj"
+              hint={`Cel zniknie od ${hasTicks ? 'następnego' : 'tego'} tygodnia. Dotychczasowa historia zostanie. W aplikacji nie da się go przywrócić.`}
+              onConfirm={() => store.saveWeeklyGoal(archiveWeeklyGoal(goal, today, data.days))}
+            />
+          )}
+          <ConfirmButton
+            label="Usuń cel"
+            confirmLabel="Tak, usuń na zawsze"
+            hint="Cel zniknie razem z odznaczeniami, także z poprzednich tygodni. Tego nie da się cofnąć."
+            onConfirm={() => store.deleteWeeklyGoal(goal.id)}
+          />
+        </div>
+      )}
+    </EditorScreen>
   );
 }

@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { closeDialog, isClosing } from './closeDialog';
 import { percent } from './format';
 
 const PATHS = {
@@ -7,6 +8,7 @@ const PATHS = {
   minus: 'M5 12h14',
   prev: 'M14.5 6l-6 6 6 6',
   next: 'M9.5 6l6 6-6 6',
+  close: 'M6 6l12 12M18 6L6 18',
   move: 'M12 4v16M8 8l4-4 4 4M8 16l4 4 4-4',
   edit: 'M4 20h4L19 9l-4-4L4 16v4zM13 7l4 4',
   sun: 'M12 8a4 4 0 100 8 4 4 0 000-8zM12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4',
@@ -81,9 +83,19 @@ export function Pager(props: {
   );
 }
 
+/**
+ * Click handler for a whole row: opens editing unless a control inside was used.
+ * Rows also contain an edit button, so keyboard and screen reader users can reach it.
+ */
+export function editOnClick(onEdit: () => void) {
+  return (e: MouseEvent<HTMLElement>) => {
+    if (!(e.target as Element).closest('button, summary')) onEdit();
+  };
+}
+
 /** Shown to guests only; the owner already knows. */
 export function GestureHint() {
-  return <p className="hint">Dotknij ikony, aby edytować. Przytrzymaj wiersz, aby zmienić kolejność.</p>;
+  return <p className="hint">Dotknij wiersza, aby edytować. Przytrzymaj go, aby zmienić kolejność.</p>;
 }
 
 export function AddButton({ label, onClick }: { label: string; onClick: () => void }) {
@@ -106,29 +118,39 @@ export function FormDialog(props: {
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
-    if (!ref.current?.open) ref.current?.showModal();
+    if (ref.current?.open) return;
+    ref.current?.showModal();
+    // No field is focused, so the phone keyboard stays hidden.
+    ref.current?.focus();
   }, []);
   return (
     <dialog
       ref={ref}
+      tabIndex={-1}
       aria-label={props.title}
-      onClose={props.onClose}
+      onClose={props.onClose} onCancel={(e) => {
+        // Esc and the Android back gesture; the event also bubbles from other elements.
+        if (e.target !== ref.current) return;
+        e.preventDefault();
+        void closeDialog(ref.current);
+      }}
       onPointerDown={(e) => {
-        if (e.target === ref.current) ref.current.close();
+        if (e.target === ref.current) void closeDialog(ref.current);
       }}
     >
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          if (props.canSubmit === false) return;
+          // A second Enter while closing must not save twice.
+          if (isClosing(ref.current) || props.canSubmit === false) return;
           props.onSubmit();
-          ref.current?.close();
+          void closeDialog(ref.current);
         }}
       >
         <h2>{props.title}</h2>
         {props.children}
         <div className="dialog-actions">
-          <button type="button" className="button" onClick={() => ref.current?.close()}>
+          <button type="button" className="button" onClick={() => void closeDialog(ref.current)}>
             Anuluj
           </button>
           <button type="submit" className="button primary" disabled={props.canSubmit === false}>
@@ -192,7 +214,57 @@ export function NumberField(props: {
   );
 }
 
-/** For use inside a FormDialog: asks once more, then acts and closes the dialog. */
+/** Full-screen form for creating or editing an item. Leaving with × discards the changes. */
+export function EditorScreen(props: {
+  /** Full name for screen readers, e.g. "Edytuj nawyk". */
+  label: string;
+  isNew: boolean;
+  canSubmit: boolean;
+  onClose: () => void;
+  onSubmit: () => void;
+  children: ReactNode;
+}) {
+  const { isNew } = props;
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    if (ref.current?.open) return;
+    ref.current?.showModal();
+    // A new item starts with its name; otherwise the phone keyboard stays hidden.
+    if (isNew) ref.current?.querySelector('input')?.focus();
+    else ref.current?.focus();
+  }, [isNew]);
+  return (
+    <dialog ref={ref} tabIndex={-1} className="editor" aria-label={props.label} onClose={props.onClose} onCancel={(e) => {
+        // Esc and the Android back gesture; the event also bubbles from other elements.
+        if (e.target !== ref.current) return;
+        e.preventDefault();
+        void closeDialog(ref.current);
+      }}>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          // A second Enter while closing must not save twice.
+          if (isClosing(ref.current) || !props.canSubmit) return;
+          props.onSubmit();
+          void closeDialog(ref.current);
+        }}
+      >
+        <div className="editor-head">
+          <IconButton icon="close" label="Zamknij bez zapisywania" onClick={() => void closeDialog(ref.current)} />
+          <h2>{isNew ? 'Utwórz' : 'Edytuj'}</h2>
+        </div>
+        {props.children}
+        <div className="editor-save">
+          <button type="submit" className="button primary" disabled={!props.canSubmit}>
+            Zapisz
+          </button>
+        </div>
+      </form>
+    </dialog>
+  );
+}
+
+/** For use inside a dialog: asks once more, then acts and closes the dialog. */
 export function ConfirmButton(props: {
   label: string;
   confirmLabel: string;
@@ -209,7 +281,7 @@ export function ConfirmButton(props: {
         onClick={(e) => {
           if (!asking) return setAsking(true);
           props.onConfirm();
-          e.currentTarget.closest('dialog')?.close();
+          void closeDialog(e.currentTarget.closest('dialog'));
         }}
       >
         {asking ? props.confirmLabel : props.label}

@@ -135,7 +135,7 @@ function Shell(props: {
         />
       </header>
       {props.banner}
-      <main>
+      <main key={tab} className="screen">
         {/* A new day resets the screen, so it never stays on yesterday by accident. */}
         <Screen key={today} today={today} />
       </main>

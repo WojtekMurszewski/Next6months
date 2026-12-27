@@ -10,9 +10,9 @@ import type { DateStr, Habit } from '../logic/types';
 import { AppearancePicker, IconTile } from '../ui/AppearancePicker';
 import { appearanceOf, tint } from '../ui/appearance';
 import {
-  AddButton, ConfirmButton, FormDialog, GestureHint, Icon, NameField, Pager,
+  AddButton, ConfirmButton, EditorScreen, GestureHint, Icon, NameField, Pager, editOnClick,
 } from '../ui/components';
-import { WEEKDAYS, WEEKDAYS_LONG, dayNumber, dayTitle, weekTitle } from '../ui/format';
+import { WEEKDAYS, WEEKDAYS_LONG, dayNumber, dayTitle, longDate, weekTitle } from '../ui/format';
 import { useStore } from '../ui/hooks';
 import { NoteField } from '../ui/NoteField';
 import { SortableItem, SortableList } from '../ui/Sortable';
@@ -111,21 +111,23 @@ export function TodayScreen({ today }: { today: DateStr }) {
               id={habit.id}
               className="habit tinted"
               style={tint(appearanceOf(habit, 'habit').color)}
+              onEdit={() => setEditing(habit)}
             >
               <IconTile
                 item={habit}
                 kind="habit"
                 name={habit.name}
-                onEdit={isToday ? () => setEditing(habit) : undefined}
+                onEdit={() => setEditing(habit)}
               />
+              <span className="name">{habit.name}</span>
               <button
                 type="button"
                 role="checkbox"
                 className="habit-toggle"
+                aria-label={habit.name}
                 aria-checked={isDone(data.days, habit.id, selected)}
                 onClick={() => toggle(habit)}
               >
-                <span className="name">{habit.name}</span>
                 <span className="tick"><Icon name="check" /></span>
               </button>
             </SortableItem>
@@ -141,6 +143,7 @@ export function TodayScreen({ today }: { today: DateStr }) {
                   key={habit.id}
                   className="habit is-other tinted"
                   style={tint(appearanceOf(habit, 'habit').color)}
+                  onClick={editOnClick(() => setEditing(habit))}
                 >
                   <IconTile item={habit} kind="habit" name={habit.name} onEdit={() => setEditing(habit)} />
                   <span className="name">
@@ -200,35 +203,15 @@ function HabitDialog(props: { habit: Habit | null; today: DateStr; onClose: () =
   };
 
   return (
-    <FormDialog
-      title={habit ? 'Edytuj nawyk' : 'Nowy nawyk'}
+    <EditorScreen
+      label={habit ? 'Edytuj nawyk' : 'Utwórz nawyk'}
+      isNew={!habit}
       onClose={props.onClose}
       onSubmit={save}
       canSubmit={name.trim() !== '' && days.length > 0}
-      footer={
-        habit && (
-          <div className="dialog-extra">
-            {habit.archivedFrom ? (
-              <p className="hint">Od jutra w archiwum.</p>
-            ) : (
-              <ConfirmButton
-                label="Archiwizuj"
-                confirmLabel="Tak, archiwizuj"
-                hint={`Nawyk zniknie od ${doneToday ? 'jutra' : 'dziś'}. Dotychczasowa historia zostanie. W aplikacji nie da się go przywrócić.`}
-                onConfirm={() => store.saveHabit(archiveHabit(habit, today, doneToday))}
-              />
-            )}
-            <ConfirmButton
-              label="Usuń nawyk"
-              confirmLabel="Tak, usuń na zawsze"
-              hint="Nawyk zniknie razem z całą historią odznaczeń. Tego nie da się cofnąć."
-              onConfirm={() => store.deleteHabit(habit.id)}
-            />
-          </div>
-        )
-      }
     >
       <NameField label="Nazwa" value={name} onChange={setName} />
+      <AppearancePicker value={look} onChange={setLook} />
       <fieldset className="field">
         <legend>Dni tygodnia</legend>
         <div className="weekday-picker">
@@ -250,8 +233,29 @@ function HabitDialog(props: { habit: Habit | null; today: DateStr; onClose: () =
           Zaznacz codziennie
         </button>
       </fieldset>
-      <AppearancePicker value={look} onChange={setLook} />
       {habit && <p className="hint">Zmiana dni działa od {doneToday && !days.includes(weekdayOf(today)) ? 'jutra' : 'dziś'}. Historia zostaje bez zmian.</p>}
-    </FormDialog>
+      {habit && (
+        <div className="dialog-extra">
+          {habit.archivedFrom ? (
+            <p className="hint">
+              {habit.archivedFrom > today ? 'Od jutra w archiwum.' : `W archiwum od ${longDate(habit.archivedFrom)}.`}
+            </p>
+          ) : (
+            <ConfirmButton
+              label="Archiwizuj"
+              confirmLabel="Tak, archiwizuj"
+              hint={`Nawyk zniknie od ${doneToday ? 'jutra' : 'dziś'}. Dotychczasowa historia zostanie. W aplikacji nie da się go przywrócić.`}
+              onConfirm={() => store.saveHabit(archiveHabit(habit, today, doneToday))}
+            />
+          )}
+          <ConfirmButton
+            label="Usuń nawyk"
+            confirmLabel="Tak, usuń na zawsze"
+            hint="Nawyk zniknie razem z całą historią odznaczeń. Tego nie da się cofnąć."
+            onConfirm={() => store.deleteHabit(habit.id)}
+          />
+        </div>
+      )}
+    </EditorScreen>
   );
 }

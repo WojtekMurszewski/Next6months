@@ -7,7 +7,7 @@ import {
   Children, createContext, isValidElement, useContext, useState,
   type CSSProperties, type ReactElement, type ReactNode,
 } from 'react';
-import { Icon } from './components';
+import { Icon, editOnClick } from './components';
 
 /** Long enough not to clash with a tap or with scrolling the page. */
 const HOLD = { delay: 350, tolerance: 8 };
@@ -30,6 +30,8 @@ interface ItemProps {
   id: string;
   className: string;
   style?: CSSProperties;
+  /** A tap anywhere outside the controls in the row. */
+  onEdit: () => void;
   children: ReactNode;
 }
 
@@ -120,6 +122,7 @@ export function SortableItem(props: ItemProps) {
         transition: isSorting ? transition : undefined,
       }}
       {...listeners}
+      onClick={editOnClick(props.onEdit)}
       onKeyDown={(e) => {
         if (!e.altKey || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
         e.preventDefault();

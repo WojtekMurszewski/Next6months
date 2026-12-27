@@ -11,8 +11,9 @@ import {
 import { AppearancePicker, ItemIcon } from '../ui/AppearancePicker';
 import { appearanceOf, tint } from '../ui/appearance';
 import {
-  AddButton, ConfirmButton, FormDialog, Icon, IconButton, NameField, NumberField, ProgressBar,
+  AddButton, ConfirmButton, EditorScreen, FormDialog, Icon, IconButton, NameField, NumberField, ProgressBar, editOnClick,
 } from '../ui/components';
+import { closeDialog } from '../ui/closeDialog';
 import { longDate, shortDate } from '../ui/format';
 import { useStore } from '../ui/hooks';
 import { SortableItem, SortableList } from '../ui/Sortable';
@@ -73,7 +74,13 @@ export function YearScreen({ today }: { today: DateStr }) {
         onReorder={(ids) => store.saveOrder('yearGoals', reorder(data.yearGoals, ids))}
       >
         {active.map((goal) => (
-          <SortableItem key={goal.id} id={goal.id} className="goal tinted" style={goalTint(goal)}>
+          <SortableItem
+            key={goal.id}
+            id={goal.id}
+            className="goal tinted"
+            style={goalTint(goal)}
+            onEdit={() => setEditing(goal)}
+          >
             {renderGoal(goal)}
           </SortableItem>
         ))}
@@ -83,7 +90,12 @@ export function YearScreen({ today }: { today: DateStr }) {
           <h2>Ukończone</h2>
           <ul className="list">
             {completed.map((goal) => (
-              <li key={goal.id} className="goal tinted" style={goalTint(goal)}>
+              <li
+                key={goal.id}
+                className="goal tinted"
+                style={goalTint(goal)}
+                onClick={editOnClick(() => setEditing(goal))}
+              >
                 {renderGoal(goal)}
               </li>
             ))}
@@ -197,7 +209,7 @@ function EntryDialog(props: { goal: YearGoal; entry: YearGoalEntry; today: DateS
           className="button danger"
           onClick={(e) => {
             store.saveYearGoal(removeEntry(goal, entry.id));
-            e.currentTarget.closest('dialog')?.close();
+            void closeDialog(e.currentTarget.closest('dialog'));
           }}
         >
           Usuń odznaczenie
@@ -221,8 +233,9 @@ function YearGoalDialog(props: { goal: YearGoal | null; year: number; onClose: (
   const [target, setTarget] = useState(goal?.target ?? 1);
   const [look, setLook] = useState(() => appearanceOf(goal, 'year'));
   return (
-    <FormDialog
-      title={goal ? 'Edytuj cel roczny' : `Nowy cel na ${year}`}
+    <EditorScreen
+      label={goal ? 'Edytuj cel roczny' : 'Utwórz cel roczny'}
+      isNew={!goal}
       onClose={props.onClose}
       onSubmit={() =>
         store.saveYearGoal({
@@ -233,18 +246,9 @@ function YearGoalDialog(props: { goal: YearGoal | null; year: number; onClose: (
         })
       }
       canSubmit={title.trim() !== ''}
-      footer={
-        goal && (
-          <ConfirmButton
-            label="Usuń cel"
-            confirmLabel="Tak, usuń na zawsze"
-            hint="Cel zniknie razem ze wszystkimi odznaczeniami. Tego nie da się cofnąć."
-            onConfirm={() => store.deleteYearGoal(goal.id)}
-          />
-        )
-      }
     >
       <NameField label="Nazwa" value={title} onChange={setTitle} />
+      <AppearancePicker value={look} onChange={setLook} />
       <NumberField
         label="Liczba powtórzeń (1–100)"
         value={target}
@@ -253,7 +257,14 @@ function YearGoalDialog(props: { goal: YearGoal | null; year: number; onClose: (
         onChange={setTarget}
       />
       {entries > 1 && <p className="hint">Nie mniej niż {entries}, bo tyle jest już odznaczeń.</p>}
-      <AppearancePicker value={look} onChange={setLook} />
-    </FormDialog>
+      {goal && (
+        <ConfirmButton
+          label="Usuń cel"
+          confirmLabel="Tak, usuń na zawsze"
+          hint="Cel zniknie razem ze wszystkimi odznaczeniami. Tego nie da się cofnąć."
+          onConfirm={() => store.deleteYearGoal(goal.id)}
+        />
+      )}
+    </EditorScreen>
   );
 }

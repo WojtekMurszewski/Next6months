@@ -173,20 +173,21 @@ section h3 { margin-top: 20px; color: var(--muted); font-size: 0.875rem; }
 .list { display: grid; gap: 8px; margin-top: 12px; }
 .list:empty { display: none; }
 .habit { display: flex; align-items: center; padding-left: 10px; border-radius: 18px; background: var(--surface); }
+.habit .name { flex: 1; padding: 8px 0 8px 12px; }
+.habit.is-other .name { padding: 8px 0; }
+/* Taller and wider than the box it shows, so a near miss still ticks. */
 .habit-toggle {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
+  display: grid;
+  place-items: center;
+  flex: none;
+  align-self: stretch;
+  width: 66px;
   min-height: 68px;
-  padding: 8px 14px 8px 12px;
+  padding: 0;
   border: 0;
-  border-radius: 18px;
+  border-radius: 0 18px 18px 0;
   background: none;
-  text-align: left;
 }
-.habit-toggle .name { flex: 1; }
 .name { min-width: 0; overflow-wrap: anywhere; }
 .tick {
   display: grid;
@@ -201,7 +202,6 @@ section h3 { margin-top: 20px; color: var(--muted); font-size: 0.875rem; }
 .tick .icon { stroke-width: 3; }
 [aria-checked='true'] .tick { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
 .habit.is-other { gap: 12px; min-height: 68px; background: none; box-shadow: inset 0 0 0 1px var(--line); }
-.is-other .name { flex: 1; }
 .is-other small { display: block; color: var(--muted); }
 
 .add-button {
@@ -231,6 +231,7 @@ textarea { display: block; margin-top: 8px; resize: vertical; }
 textarea:read-only { border-color: var(--line); background: none; }
 ::placeholder { color: var(--muted); opacity: 1; }
 
+.habit, .goal { cursor: pointer; }
 .goal { padding: 6px 16px 16px; border-radius: 14px; background: var(--surface); }
 .tile {
   position: relative;
@@ -309,6 +310,9 @@ button.tile:active { transform: scale(0.9); }
   border-radius: 12px;
   background: none;
 }
+.box { position: relative; }
+/* Covers the gaps between boxes. */
+.box::after { content: ''; position: absolute; inset: -6px; }
 .box .icon { width: 18px; height: 18px; stroke-width: 3; }
 .box small { font-size: 0.75rem; line-height: 1.1; }
 .box.is-done { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
@@ -339,8 +343,8 @@ button.tile:active { transform: scale(0.9); }
   font-weight: 700;
 }
 .segments { margin-top: 14px; }
-/* Two rows: seven 44 px targets do not fit side by side on a 360 px phone. */
-.weekday-picker { display: grid; grid-template-columns: repeat(4, 1fr); }
+/* Seven 44 px targets just fit side by side on a 360 px phone. */
+.weekday-picker { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
 
 .stepper { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
 .stepper .icon-button { width: 48px; height: 48px; border: 1px solid var(--control); color: var(--accent); }
@@ -357,6 +361,37 @@ dialog {
   border-radius: 20px;
   background: var(--bg);
   color: var(--text);
+}
+/* Creating and editing takes the whole phone screen. */
+.editor {
+  width: 100%;
+  max-width: 480px;
+  height: 100dvh;
+  max-height: none;
+  margin: 0 auto;
+  border-radius: 0;
+  overscroll-behavior: contain;
+}
+.editor form { display: flex; flex-direction: column; gap: 20px; min-height: 100%; padding: 0 16px; }
+.editor-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  align-items: center;
+  margin: 0 -8px;
+  padding: calc(8px + env(safe-area-inset-top)) 0 8px;
+  background: var(--bg);
+  text-align: center;
+}
+.editor-head .icon-button { color: var(--text); }
+.editor-save {
+  position: sticky;
+  bottom: 0;
+  margin-top: auto;
+  padding: 12px 0 calc(12px + env(safe-area-inset-bottom));
+  background: var(--bg);
 }
 dialog::backdrop { background: rgb(0 0 0 / 0.5); }
 dialog form { display: grid; gap: 18px; padding: 20px; }
@@ -383,7 +418,8 @@ dialog .hint { margin: 0; }
 .dialog-extra { display: grid; gap: 4px; }
 .confirm p { margin-bottom: 8px; font-size: 0.875rem; }
 .link { min-width: 44px; min-height: 44px; padding: 0; text-decoration: underline; border: 0; background: none; color: var(--accent); }
-.link:disabled { visibility: hidden; }
+.link:disabled { display: none; }
+dialog:focus { outline: none; }
 
 .color-picker { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .color-picker button {
@@ -398,10 +434,12 @@ dialog .hint { margin: 0; }
 }
 .color-picker [aria-pressed='true'] { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent); }
 .color-picker .icon { stroke-width: 3; }
-.icon-choice { display: flex; align-items: center; gap: 10px; background: var(--surface); text-align: left; }
-.icon-choice span { flex: 1; }
-.icon-choice small { color: var(--muted); font-weight: 400; }
-.icon-picker { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; margin-top: 8px; }
+.appearance-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.appearance-buttons .button { display: flex; align-items: center; justify-content: center; gap: 10px; background: var(--surface); }
+.appearance-buttons [aria-expanded='true'] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.swatch { width: 24px; height: 24px; border-radius: 8px; background: var(--accent); }
+.appearance .color-picker { margin-top: 12px; }
+.icon-picker { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-top: 12px; }
 .icon-picker button {
   display: grid;
   place-items: center;
@@ -431,7 +469,28 @@ dialog .hint { margin: 0; }
 .legend span { display: flex; align-items: center; gap: 6px; }
 .legend .cell { width: 14px; height: 14px; }
 
+/* Transitions: short, and closing is quicker than opening. */
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes fade-out { to { opacity: 0; } }
+@keyframes rise-in { from { opacity: 0; transform: translateY(8px); } }
+@keyframes pop-in { from { opacity: 0; transform: scale(0.95); } }
+@keyframes pop-out { to { opacity: 0; transform: scale(0.97); } }
+@keyframes sheet-in { from { opacity: 0.4; transform: translateY(100%); } }
+@keyframes sheet-out { to { opacity: 0.4; transform: translateY(100%); } }
+@keyframes tick-in { from { transform: scale(0.4); } 60% { transform: scale(1.15); } }
+dialog { animation: pop-in 0.18s ease-out; }
+dialog[data-closing] { animation: pop-out 0.14s ease-in forwards; pointer-events: none; }
+.editor { animation: sheet-in 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.editor[data-closing] { animation: sheet-out 0.22s cubic-bezier(0.5, 0, 0.8, 0.4) forwards; }
+dialog::backdrop { animation: fade-in 0.2s; }
+dialog[data-closing]::backdrop { animation: fade-out 0.2s forwards; }
+.screen { animation: rise-in 0.2s ease-out; }
+.icon-picker, .color-picker, .confirm p { animation: rise-in 0.18s ease-out; }
+.tick, .box, .weekday-picker button, .date-picker button, .segments button { transition: background-color 0.15s, border-color 0.15s, color 0.15s; }
+[aria-checked='true'] .tick .icon { animation: tick-in 0.22s ease-out; }
+
 @media (prefers-reduced-motion: reduce) {
+  dialog, dialog::backdrop, .screen, .icon-picker, .color-picker, .confirm p, .tick .icon { animation: none !important; }
   .progress span, button.tile { transition: none; }
   .sortable { transition: none !important; }
   .is-movable:active { transform: none; }
