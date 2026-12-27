@@ -54,6 +54,12 @@ function savedChoice(): ThemeChoice {
   }
 }
 
+/** The phone's status bar continues the header, or the page where there is no header. */
+function paintStatusBar() {
+  const color = getComputedStyle(document.documentElement).getPropertyValue('--status-bar').trim();
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', color);
+}
+
 /** Follows the system unless the user picks a theme; only that choice is stored, on this device. */
 export function useTheme() {
   const [choice, setChoice] = useState(savedChoice);
@@ -69,8 +75,7 @@ export function useTheme() {
 
   useLayoutEffect(() => {
     document.documentElement.dataset.theme = theme;
-    const background = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', background);
+    paintStatusBar();
   }, [theme]);
 
   const choose = (next: ThemeChoice) => {
@@ -97,10 +102,13 @@ export function useAccent(color: string, theme: Theme) {
       '--edge': s.edge,
       '--accent': s.accent,
       '--on-accent': s.onAccent,
+      '--status-bar': s.fill,
     };
     for (const [name, value] of Object.entries(variables)) style.setProperty(name, value);
+    paintStatusBar();
     return () => {
       for (const name of Object.keys(variables)) style.removeProperty(name);
+      paintStatusBar();
     };
   }, [color, theme]);
 }

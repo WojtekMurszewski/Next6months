@@ -19,12 +19,13 @@ Interfejs po polsku. Ze mną rozmawiaj po polsku; kod i nazwy w kodzie po angiel
 - Najpierw telefon (szerokość 360–430 px, Android). Na szerszym ekranie wyśrodkowana kolumna.
 - Dolny pasek: Rok, Dziś, Tydzień, Podsumowanie. Start zawsze na "Dziś".
 - Prawy górny róg: ikona ustawień (zębatka).
+- Nagłówek ekranu to jeden blok w kolorze aplikacji; na „Dziś” i „Tydzień” razem z paskiem dni. Na środku nazwa aplikacji czcionką Righteous (plik w projekcie), po lewej płomyk z serią dni, po prawej zębatka. Nazwę ekranu pokazuje tylko dolny pasek.
 - Cele dotykowe min. 44 px.
 - Inspiracje: pasek dni z ptaszkami jak w Fitatu, siatka kratek jak w Strive. Nie kopiuj ich logo ani grafik.
 
 ### Ustawienia
 - Na całym ekranie, × w lewym górnym rogu; zmiany działają od razu.
-- Kolor aplikacji: gotowe, jasne i łagodne kolory (biały, czarny, szary, beżowy, zielony, czerwony, niebieski, fioletowy; domyślnie zielony) albo własny z panelu wyboru koloru, bez pokazywania numeru koloru. Zapis na koncie właściciela, u gościa się nie zapisuje. Zmienia przyciski, dolny pasek, zaznaczenia, pasek dni i pasek całego tygodnia. Nie zmienia kolorów zadań, czerwonego „Usuń” ani banera gościa. Tło jest neutralne szare.
+- Kolor aplikacji: gotowe, jasne i łagodne kolory (biały, czarny, szary, beżowy, zielony, czerwony, niebieski, fioletowy; domyślnie zielony) albo własny z panelu wyboru koloru, bez pokazywania numeru koloru. Zapis na koncie właściciela, u gościa się nie zapisuje. Zmienia nagłówek, przyciski, dolny pasek, zaznaczenia, pasek dni i pasek całego tygodnia. Nie zmienia kolorów zadań, czerwonego „Usuń” ani banera gościa. Tło pod nagłówkiem jest neutralne szare.
 - Tryb: jasny, ciemny albo jak w telefonie (domyślnie). Zapis osobno na każdym urządzeniu.
 - Konto: adres e-mail i „Wyloguj” z potwierdzeniem; gość ma „Wyjdź z trybu gościa”.
 - Do dodania po etapie 3: kopia danych do pliku, lista archiwum z przywracaniem.
@@ -47,7 +48,8 @@ Interfejs po polsku. Ze mną rozmawiaj po polsku; kod i nazwy w kodzie po angiel
 
 ## Ekrany
 ### Dziś
-- Pasek tygodnia (pn–nd): ptaszek w kolorze aplikacji = wszystkie zaplanowane nawyki, obwódka = część, puste = nic.
+- Pasek tygodnia (pn–nd) przesuwa się palcem między tygodniami, także w przyszłość; bez strzałek i bez przycisku powrotu. Miesiąc („Grudzień 2026”) pojawia się tylko podczas przesuwania, płynnie w miejscu nazwy aplikacji i serii, i znika pół sekundy po zatrzymaniu. Samo przesuwanie nie zmienia wybranego dnia. Przyszły dzień pokazuje plan bez możliwości odznaczania.
+- Znaczenie kółek: ptaszek = wszystkie zaplanowane nawyki, obwódka = część, puste = nic.
 - Nawyki: codziennie lub w wybrane dni tygodnia. Dodawanie, edycja, archiwizacja.
 - Na dole notatka do wybranego dnia.
 
@@ -55,7 +57,7 @@ Interfejs po polsku. Ze mną rozmawiaj po polsku; kod i nazwy w kodzie po angiel
 - Cele "X razy w tygodniu" (np. siłownia 4, bieganie 3), X pól do odznaczenia.
 - Można odznaczyć kilka razy, także tego samego dnia. Każde odznaczenie ma datę.
 - Pasek postępu przy każdym celu i jeden dla całego tygodnia. Nadwyżka nie podnosi postępu ponad 100%.
-- Tydzień od poniedziałku.
+- Tydzień od poniedziałku. Na górze taki sam przesuwany pasek dni; tu przesunięcie zmienia cały tydzień. Przyszły tydzień pokazuje cele bez możliwości odznaczania.
 
 ### Rok
 - Cele na rok kalendarzowy, wybór roku (start: 2026 i 2027).
@@ -70,7 +72,7 @@ Interfejs po polsku. Ze mną rozmawiaj po polsku; kod i nazwy w kodzie po angiel
 
 ## Zasady (pokryj testami)
 - Daty jako lokalne "YYYY-MM-DD". Nie używaj toISOString() do wyznaczania dnia.
-- Edycja (nawyki, cele tygodniowe, notatki): dziś i wczoraj od razu. Starsze dni, bez limitu wstecz, po potwierdzeniu; pytanie raz na dzień, do czasu wyjścia z niego. Przyszłe zablokowane.
+- Edycja (nawyki, cele tygodniowe, notatki): dziś i wczoraj od razu. Starsze dni, bez limitu wstecz, po potwierdzeniu; pytanie raz na dzień, do czasu wyjścia z niego. Przyszłe można oglądać, ale nie zmieniać.
 - Kolejność nawyków, celów tygodniowych i rocznych zmienia się przez przytrzymanie i przeciągnięcie. Kolejność nawyków jest wspólna dla wszystkich dni.
 - Ukończone cele roczne są na dole, w części „Ukończone”; po cofnięciu odznaczenia wracają na swoje miejsce.
 - Data sukcesu celu rocznego: dowolna w roku celu, nie późniejsza niż dziś.
@@ -78,6 +80,7 @@ Interfejs po polsku. Ze mną rozmawiaj po polsku; kod i nazwy w kodzie po angiel
 - Cele roczne, tygodniowe i nawyki można też usunąć (po potwierdzeniu). Usunięcie kasuje także ich odznaczenia w całej historii.
 - Dzień bez zaplanowanych nawyków nie przerywa serii i nie liczy się do procentu.
 - Dzisiejszy, jeszcze niedokończony dzień nie przerywa serii.
+- Seria w nagłówku liczy dni z rzędu z dowolnym wpisem (odznaczony nawyk, cel tygodniowy albo notatka). Pusty dzień bez zaplanowanych nawyków jej nie przerywa. Serie w Podsumowaniu liczą dni z wykonanymi wszystkimi nawykami.
 
 ## Logowanie i tryb gościa
 - Ekran startowy bez sesji: "Zaloguj przez Google" i "Wejdź jako gość".

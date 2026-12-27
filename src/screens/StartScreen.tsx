@@ -21,7 +21,7 @@ export function StartScreen(props: {
   return (
     <main className="start">
       <img src="/favicon.svg" alt="" width="64" height="64" />
-      <h1>Next6months</h1>
+      <h1 className="app-name">Next6months</h1>
       <p>Cele na rok, cele na tydzień, codzienne nawyki i notatki w jednym miejscu.</p>
 
       {status === 'denied' && (

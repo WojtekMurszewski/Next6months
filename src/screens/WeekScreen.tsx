@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { newId } from '../data/store';
-import { addDays, weekDays, weekStartOf, weekdayOf } from '../logic/dates';
+import { addDays, isEditable, weekStartOf, weekdayOf } from '../logic/dates';
 import { reorder } from '../logic/order';
 import type { DateStr, WeeklyGoal } from '../logic/types';
 import {
@@ -10,11 +10,12 @@ import {
 import { AppearancePicker, IconTile } from '../ui/AppearancePicker';
 import { appearanceOf, tint } from '../ui/appearance';
 import {
-  AddButton, ConfirmButton, EditorScreen, GestureHint, Icon, NameField, NumberField, Pager, ProgressBar,
+  AddButton, ConfirmButton, EditorScreen, GestureHint, InHeader, Icon, NameField, NumberField, ProgressBar,
 } from '../ui/components';
-import { WEEKDAYS, dayNumber, dayTitle, longDate, percent, weekTitle } from '../ui/format';
+import { WEEKDAYS, dayNumber, dayTitle, longDate, percent } from '../ui/format';
 import { useStore } from '../ui/hooks';
 import { SortableItem, SortableList } from '../ui/Sortable';
+import { WeekStrip } from '../ui/WeekStrip';
 import { useOldDayGuard } from '../ui/useOldDayGuard';
 
 const MAX_WEEKLY_TARGET = 21;
@@ -27,6 +28,7 @@ export function WeekScreen({ today }: { today: DateStr }) {
   const [editing, setEditing] = useState<WeeklyGoal | 'new' | null>(null);
 
   const isThisWeek = weekStart === thisWeek;
+  const isFutureWeek = weekStart > thisWeek;
   const oldDay = useOldDayGuard(today);
   // Today in the current week, Sunday in earlier ones, unless the user picks another day.
   const date = pickedDate ?? (isThisWeek ? today : addDays(weekStart, 6));
@@ -41,22 +43,44 @@ export function WeekScreen({ today }: { today: DateStr }) {
     if (d !== date) oldDay.reset();
     setPickedDate(d);
   };
-  const moveWeek = (n: number) => {
+  const showWeek = (start: DateStr) => {
     oldDay.reset();
     setPickedDate(null);
-    setWeekStart(addDays(weekStart, n * 7));
+    setWeekStart(start);
   };
 
   return (
     <>
-      <Pager
-        title={weekTitle(weekStart)}
-        prevLabel="Poprzedni tydzień"
-        nextLabel="Następny tydzień"
-        onPrev={() => moveWeek(-1)}
-        onNext={() => moveWeek(1)}
-        nextDisabled={weekStart >= thisWeek}
-      />
+      <InHeader>
+        <WeekStrip
+          thisWeek={thisWeek}
+          onChange={showWeek}
+          renderDay={(d) => (
+            <button
+              key={d}
+              type="button"
+              className={d === today ? 'day is-today' : 'day'}
+              aria-pressed={d === date && !isFutureWeek}
+              aria-label={dayTitle(d)}
+              disabled={!isEditable(d, today)}
+              onClick={() => pickDate(d)}
+            >
+              <span>{WEEKDAYS[weekdayOf(d)]}</span>
+              <span className="day-number">{dayNumber(d)}</span>
+            </button>
+          )}
+        />
+      </InHeader>
+      {goals.length > 0 && (
+        <p className="hint">
+          {isFutureWeek
+            ? 'To plan na ten tydzień. Odznaczysz go, gdy nadejdzie.'
+            : `Odznaczam dla dnia: ${date === today ? 'dziś' : dayTitle(date).toLowerCase()}`}
+        </p>
+      )}
+      {goals.length > 0 && !isFutureWeek && oldDay.isLocked(date) && (
+        <p className="hint">Starszy dzień: przed zmianą aplikacja poprosi o potwierdzenie.</p>
+      )}
 
       {goals.length > 0 && (
         <section className="week-total">
@@ -66,30 +90,6 @@ export function WeekScreen({ today }: { today: DateStr }) {
           </div>
           <ProgressBar ratio={total.ratio} label="Postęp całego tygodnia" />
         </section>
-      )}
-
-      {goals.length > 0 && (
-        <fieldset className="date-picker">
-          <legend>Odznaczam dla dnia</legend>
-          <div>
-            {weekDays(weekStart).map((d) => (
-              <button
-                key={d}
-                type="button"
-                aria-pressed={d === date}
-                aria-label={dayTitle(d)}
-                disabled={d > today}
-                onClick={() => pickDate(d)}
-              >
-                <small>{d === today ? 'dziś' : WEEKDAYS[weekdayOf(d)]}</small>
-                {dayNumber(d)}
-              </button>
-            ))}
-          </div>
-          {oldDay.isLocked(date) && (
-            <p className="hint">Starszy dzień: przed zmianą aplikacja poprosi o potwierdzenie.</p>
-          )}
-        </fieldset>
       )}
 
       {goals.length === 0 && <p className="empty">W tym tygodniu nie ma celów.</p>}
@@ -140,6 +140,7 @@ export function WeekScreen({ today }: { today: DateStr }) {
                     type="button"
                     className="box"
                     aria-label={`Odznacz: ${goal.name}`}
+                    disabled={isFutureWeek}
                     onClick={() => change(goal, 1, date)}
                   />
                 ))}

@@ -1,3 +1,6 @@
+/* Only for the app's name. Licence: fonts/righteous-LICENSE.txt */
+@font-face { font-family: Righteous; src: url('./fonts/righteous.woff2') format('woff2'); font-display: block; }
+
 :root {
   color-scheme: light;
   --bg: #f5f5f5;
@@ -34,7 +37,7 @@
  * The colour of an item, or of the app outside of items, see ui/appearance.ts. "fill" is the exact colour, for tiles and boxes;
  * "accent" is a shade of it that stands out from the background, for thin things.
  */
-:root { --fill: #6cc496; --on-fill: #000000; --edge: #6cc496; }
+:root { --status-bar: var(--bg); --fill: #6cc496; --on-fill: #000000; --edge: #6cc496; }
 .tinted {
   --fill: var(--light-fill);
   --on-fill: var(--light-on-fill);
@@ -103,8 +106,37 @@ button:disabled { cursor: default; }
 }
 .icon-button:disabled { opacity: 0.35; }
 
-header { display: flex; align-items: center; padding: 12px 0 8px; }
-header h1 { flex: 1; }
+/* One block in the app colour: the app's name and, on some screens, the week strip. */
+header {
+  --accent: var(--on-fill);
+  position: relative;
+  margin: calc(-1 * env(safe-area-inset-top)) -16px 12px;
+  padding: calc(8px + env(safe-area-inset-top)) 16px 10px;
+  border-radius: 0 0 20px 20px;
+  background: var(--fill);
+  /* Keeps the edge visible when the app colour is close to the background. */
+  box-shadow: inset 0 -1px color-mix(in srgb, var(--on-fill) 14%, transparent);
+  color: var(--on-fill);
+}
+.title-row { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
+.title-row .app-name { font-size: 1.625rem; }
+.title-row :is(.app-name, .streak) { transition: opacity 0.15s 0.1s; }
+.title-row .icon-button { justify-self: end; margin-right: -8px; color: inherit; }
+header:has(.week-month.is-shown) :is(.app-name, .streak) { opacity: 0; transition-delay: 0s; }
+.app-name { font-family: Righteous, system-ui, sans-serif; font-weight: 400; letter-spacing: 0; }
+.streak {
+  display: flex;
+  align-items: center;
+  justify-self: start;
+  gap: 4px;
+  padding: 4px 10px 4px 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--on-fill) 12%, transparent);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.streak svg { width: 18px; height: 18px; }
 .start { display: grid; align-content: center; justify-items: center; gap: 16px; min-height: 90dvh; padding: 24px 8px; text-align: center; }
 .start-actions { display: grid; gap: 10px; width: 100%; margin-top: 16px; }
 .loading { display: grid; place-items: center; min-height: 90dvh; color: var(--muted); }
@@ -156,24 +188,55 @@ nav button[aria-current] { color: var(--accent); font-weight: 700; }
 .pager { display: flex; align-items: center; justify-content: space-between; margin: 12px -8px 4px; }
 .pager h2 { text-align: center; }
 
-.day-strip { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+/* Reaches the edges of the column, so that days slide off the screen and not into a wall. */
+.week-strip {
+  margin: 4px -16px 0;
+  overflow: auto hidden;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  user-select: none;
+}
+.week-strip::-webkit-scrollbar { display: none; }
+.week-strip:focus-visible, .week-strip button:focus-visible { outline-offset: -3px; }
+.week-track { display: flex; }
+.week-page {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+  padding: 0 16px;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+/* Takes the place of the name and streak, right above the days. */
+.week-month { position: absolute; top: calc(24px + env(safe-area-inset-top)); left: 16px; font-weight: 600; opacity: 0; transition: opacity 0.15s; pointer-events: none; }
+.week-month.is-shown { opacity: 1; transition-delay: 0.1s; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* Drawn on the header: --ink on --paper, swapped for the selected day. */
 .day {
+  --ink: var(--on-fill);
+  --paper: var(--fill);
   display: grid;
   justify-items: center;
   gap: 5px;
+  min-height: 56px;
+  align-content: center;
   padding: 8px 0;
   border: 0;
   border-radius: 14px;
   background: none;
-  color: var(--muted);
+  color: var(--ink);
   font-size: 0.8125rem;
 }
-.day[aria-pressed='true'] { background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--control); color: var(--text); }
-.day.is-today .day-number { color: var(--accent); font-weight: 800; }
-.day:disabled { opacity: 0.45; }
-.day-mark { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--line); }
-.day-mark.all { background: var(--fill); color: var(--on-fill); box-shadow: inset 0 0 0 2px var(--edge); }
-.day-mark.partial { background: none; border: 3px solid var(--accent); }
+.day[aria-pressed='true'] { --ink: var(--fill); --paper: var(--on-fill); background: var(--paper); }
+.day:disabled { opacity: 0.7; }
+.day-number { font-size: 0.9375rem; font-variant-numeric: tabular-nums; }
+.day.is-today .day-number { font-weight: 800; text-decoration: underline 2px; text-underline-offset: 3px; }
+.day-mark { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 20%, transparent); }
+.day-mark.all { background: var(--ink); color: var(--paper); }
+.day-mark.partial { background: none; border: 3px solid var(--ink); }
+.day-mark.future { border: 2px solid color-mix(in srgb, var(--ink) 35%, transparent); background: none; }
 .day-mark .icon { width: 18px; height: 18px; stroke-width: 3; }
 
 .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
@@ -201,6 +264,7 @@ section h3 { margin-top: 20px; color: var(--muted); font-size: 0.875rem; }
   border-radius: 0 18px 18px 0;
   background: none;
 }
+.habit-toggle:disabled .tick { opacity: 0.45; }
 .name { min-width: 0; overflow-wrap: anywhere; }
 .tick {
   display: grid;
@@ -335,10 +399,9 @@ button.tile:active { transform: scale(0.9); }
 .box.is-add { border-style: dashed; color: var(--accent); }
 .box:disabled:not(.is-done) { opacity: 0.45; }
 
-.date-picker { margin-top: 20px; }
-.date-picker legend { color: var(--muted); font-size: 0.875rem; }
-.date-picker div, .weekday-picker, .segments { display: flex; gap: 6px; margin-top: 6px; }
-.date-picker button, .weekday-picker button, .segments button {
+.weekday-picker, .segments { display: flex; gap: 6px; margin-top: 6px; }
+/* :where() keeps this weaker than the selected state below. */
+:where(.weekday-picker, .segments) button {
   flex: 1;
   min-width: 0;
   min-height: 44px;
@@ -347,11 +410,7 @@ button.tile:active { transform: scale(0.9); }
   border-radius: 12px;
   background: var(--surface);
 }
-.date-picker div { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
-.date-picker button { display: grid; place-content: center; min-height: 48px; line-height: 1.2; font-variant-numeric: tabular-nums; }
-.date-picker button:disabled { border-color: var(--line); opacity: 0.45; }
-.date-picker small { font-size: 0.75rem; }
-[aria-pressed='true']:is(.date-picker *, .weekday-picker *, .segments *) {
+[aria-pressed='true']:is(.weekday-picker *, .segments *) {
   border-color: var(--edge);
   background: var(--fill);
   color: var(--on-fill);
@@ -633,12 +692,12 @@ dialog[data-closing]::backdrop { animation: fade-out 0.2s forwards; }
 .icon-picker, .confirm p { animation: rise-in 0.18s ease-out; }
 .hex-reveal { display: grid; grid-template-rows: 1fr; animation: grow-in 0.25s ease-out; }
 .hex-reveal > * { min-height: 0; overflow: clip; overflow-clip-margin: 6px; }
-.tick, .box, .weekday-picker button, .date-picker button, .segments button { transition: background-color 0.15s, border-color 0.15s, color 0.15s; }
+.tick, .box, .weekday-picker button, .segments button { transition: background-color 0.15s, border-color 0.15s, color 0.15s; }
 [aria-checked='true'] .tick .icon { animation: tick-in 0.22s ease-out; }
 
 @media (prefers-reduced-motion: reduce) {
   dialog, dialog::backdrop, .screen, .icon-picker, .confirm p, .hex-reveal, .tick .icon { animation: none !important; }
-  .progress span, button.tile { transition: none; }
+  .progress span, button.tile, .app-name, .streak, .week-month { transition: none; }
   .sortable { transition: none !important; }
   .is-movable:active { transform: none; }
   .is-lifted { animation: none; transition: none; transform: none; }

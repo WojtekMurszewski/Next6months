@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { newId } from '../data/store';
-import { addDays, weekDays, weekStartOf, weekdayOf } from '../logic/dates';
+import { isEditable, weekStartOf, weekdayOf } from '../logic/dates';
 import {
   archiveHabit, changeSchedule, createHabit, dayStatus, isDone, plannedHabits, toggleHabit,
   type DayStatus,
@@ -10,12 +10,13 @@ import type { DateStr, Habit } from '../logic/types';
 import { AppearancePicker, IconTile } from '../ui/AppearancePicker';
 import { appearanceOf, tint } from '../ui/appearance';
 import {
-  AddButton, ConfirmButton, EditorScreen, GestureHint, Icon, NameField, Pager, editOnClick,
+  AddButton, ConfirmButton, EditorScreen, GestureHint, InHeader, Icon, NameField, editOnClick,
 } from '../ui/components';
-import { WEEKDAYS, WEEKDAYS_LONG, dayNumber, dayTitle, longDate, weekTitle } from '../ui/format';
+import { WEEKDAYS, WEEKDAYS_LONG, dayNumber, dayTitle, longDate } from '../ui/format';
 import { useStore } from '../ui/hooks';
 import { NoteField } from '../ui/NoteField';
 import { SortableItem, SortableList } from '../ui/Sortable';
+import { WeekStrip } from '../ui/WeekStrip';
 import { useOldDayGuard } from '../ui/useOldDayGuard';
 
 const STATUS_LABEL: Record<DayStatus, string> = {
@@ -30,7 +31,7 @@ export function TodayScreen({ today }: { today: DateStr }) {
   const [selected, setSelected] = useState(today);
   const [editing, setEditing] = useState<Habit | 'new' | null>(null);
 
-  const weekStart = weekStartOf(selected);
+  const isFuture = !isEditable(selected, today);
   const isToday = selected === today;
   const oldDay = useOldDayGuard(today);
   const locked = oldDay.isLocked(selected);
@@ -45,10 +46,6 @@ export function TodayScreen({ today }: { today: DateStr }) {
     if (date !== selected) oldDay.reset();
     setSelected(date);
   };
-  const moveWeek = (n: number) => {
-    const target = addDays(selected, n * 7);
-    select(target > today ? today : target);
-  };
   const toggle = (habit: Habit) =>
     oldDay.guard(selected, () =>
       store.saveDay(selected, toggleHabit(store.getData().days[selected], habit, selected, today)),
@@ -56,40 +53,35 @@ export function TodayScreen({ today }: { today: DateStr }) {
 
   return (
     <>
-      <Pager
-        title={weekTitle(weekStart)}
-        prevLabel="Poprzedni tydzień"
-        nextLabel="Następny tydzień"
-        onPrev={() => moveWeek(-1)}
-        onNext={() => moveWeek(1)}
-        nextDisabled={weekStart === weekStartOf(today)}
-      />
-      <div className="day-strip">
-        {weekDays(weekStart).map((date, i) => {
-          const future = date > today;
-          const status = future ? 'unplanned' : dayStatus(data.habits, data.days, date);
-          return (
-            <button
-              key={date}
-              type="button"
-              className={date === today ? 'day is-today' : 'day'}
-              aria-pressed={date === selected}
-              aria-label={future ? dayTitle(date) : `${dayTitle(date)}, ${STATUS_LABEL[status]}`}
-              disabled={future}
-              onClick={() => select(date)}
-            >
-              <span>{WEEKDAYS[i]}</span>
-              <span className={`day-mark ${status}`}>{status === 'all' && <Icon name="check" />}</span>
-              <span className="day-number">{dayNumber(date)}</span>
-            </button>
-          );
-        })}
-      </div>
+      {/* Swiping only looks around; the selected day changes when another one is tapped. */}
+      <InHeader>
+        <WeekStrip
+          thisWeek={weekStartOf(today)}
+          renderDay={(date) => {
+            const future = !isEditable(date, today);
+            const status = future ? 'future' : dayStatus(data.habits, data.days, date);
+            return (
+              <button
+                key={date}
+                type="button"
+                className={date === today ? 'day is-today' : 'day'}
+                aria-pressed={date === selected}
+                aria-label={status === 'future' ? dayTitle(date) : `${dayTitle(date)}, ${STATUS_LABEL[status]}`}
+                onClick={() => select(date)}
+              >
+                <span>{WEEKDAYS[weekdayOf(date)]}</span>
+                <span className={`day-mark ${status}`}>{status === 'all' && <Icon name="check" />}</span>
+                <span className="day-number">{dayNumber(date)}</span>
+              </button>
+            );
+          }}
+        />
+      </InHeader>
 
       <section>
         <div className="section-head">
           <h2>{isToday ? 'Nawyki na dziś' : dayTitle(selected)}</h2>
-          {planned.length > 0 && <span className="count">{doneCount} z {planned.length}</span>}
+          {planned.length > 0 && !isFuture && <span className="count">{doneCount} z {planned.length}</span>}
         </div>
         {locked && (
           <p className="hint">
@@ -98,6 +90,9 @@ export function TodayScreen({ today }: { today: DateStr }) {
               Odblokuj
             </button>
           </p>
+        )}
+        {isFuture && planned.length > 0 && (
+          <p className="hint">To plan na ten dzień. Odznaczysz go, gdy nadejdzie.</p>
         )}
         {planned.length === 0 && <p className="empty">Na ten dzień nie ma zaplanowanych nawyków.</p>}
         <SortableList
@@ -126,6 +121,7 @@ export function TodayScreen({ today }: { today: DateStr }) {
                 className="habit-toggle"
                 aria-label={habit.name}
                 aria-checked={isDone(data.days, habit.id, selected)}
+                disabled={isFuture}
                 onClick={() => toggle(habit)}
               >
                 <span className="tick"><Icon name="check" /></span>
@@ -158,16 +154,18 @@ export function TodayScreen({ today }: { today: DateStr }) {
         {isToday && <AddButton label="Dodaj nawyk" onClick={() => setEditing('new')} />}
       </section>
 
-      <section>
-        <h2><label htmlFor="note">Notatka</label></h2>
-        <NoteField
-          key={selected}
-          date={selected}
-          today={today}
-          locked={locked}
-          onLockedClick={() => oldDay.guard(selected, () => {})}
-        />
-      </section>
+      {!isFuture && (
+        <section>
+          <h2><label htmlFor="note">Notatka</label></h2>
+          <NoteField
+            key={selected}
+            date={selected}
+            today={today}
+            locked={locked}
+            onLockedClick={() => oldDay.guard(selected, () => {})}
+          />
+        </section>
+      )}
 
       {oldDay.dialog}
       {editing && (

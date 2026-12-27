@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { archiveHabit, createHabit } from './habits';
-import { completion, streaks } from './stats';
+import { completion, filledStreak, streaks } from './stats';
 import type { Days } from './types';
 
 const EVERY_DAY = [0, 1, 2, 3, 4, 5, 6];
@@ -34,6 +34,34 @@ describe('streaks', () => {
   });
   it('are 0 without habits', () => {
     expect(streaks([], {}, today)).toEqual({ current: 0, longest: 0 });
+  });
+});
+
+describe('filledStreak', () => {
+  const other = createHabit('b', 'b', EVERY_DAY, '2026-12-18');
+  it('needs only one of the habits, and does not wait for today', () => {
+    const days = daysWith('a', '2026-12-20', '2026-12-22', '2026-12-23');
+    expect(filledStreak([daily, other], days, today)).toBe(2);
+    expect(filledStreak([daily, other], { ...days, ...daysWith('a', today) }, today)).toBe(3);
+  });
+  it('counts weekly goals and notes, but not emptied days', () => {
+    const days: Days = {
+      '2026-12-21': { habits: {}, weekly: { gym: 0 }, note: ' ' },
+      '2026-12-22': { habits: {}, weekly: { gym: 1 }, note: '' },
+      '2026-12-23': { habits: {}, weekly: {}, note: 'x' },
+    };
+    expect(filledStreak([daily], days, today)).toBe(2);
+    expect(filledStreak([], days, today)).toBe(2);
+  });
+  it('skips days off, but breaks on a gap when there are no habits', () => {
+    const mondays = createHabit('a', 'a', [0], '2026-12-01');
+    const days = daysWith('a', '2026-12-14', '2026-12-21');
+    expect(filledStreak([mondays], days, today)).toBe(2);
+    expect(filledStreak([], days, today)).toBe(0);
+  });
+  it('is 0 without entries and ignores future days', () => {
+    expect(filledStreak([daily], {}, today)).toBe(0);
+    expect(filledStreak([daily], daysWith('a', '2026-12-25'), today)).toBe(0);
   });
 });
 

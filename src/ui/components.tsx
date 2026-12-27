@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { closeDialog, isClosing } from './closeDialog';
 import { percent } from './format';
 
@@ -26,6 +27,14 @@ export function Icon({ name }: { name: IconName }) {
       <path d={PATHS[name]} />
     </svg>
   );
+}
+
+export const HeaderContext = createContext<HTMLElement | null>(null);
+
+/** Draws a part of the screen inside the app's header, under the title. */
+export function InHeader({ children }: { children: ReactNode }) {
+  const header = useContext(HeaderContext);
+  return header && createPortal(children, header);
 }
 
 export function IconButton(props: {

@@ -1,6 +1,6 @@
 import { addDays } from './dates';
-import { dayStatus, isDone, plannedHabits } from './habits';
-import type { DateStr, Days, Habit } from './types';
+import { dayStatus, isActiveOn, isDone, plannedHabits } from './habits';
+import type { DateStr, Day, Days, Habit } from './types';
 
 /**
  * Share of planned habits that were done, 0–1, or null if nothing was planned.
@@ -39,4 +39,26 @@ export function streaks(habits: Habit[], days: Days, today: DateStr) {
     else if (status !== 'unplanned' && date !== today) current = 0;
   }
   return { current, longest };
+}
+
+const isFilled = (day: Day | undefined): boolean =>
+  day !== undefined &&
+  (Object.values(day.habits).includes(true) || Object.values(day.weekly).some((n) => n > 0) || day.note.trim() !== '');
+
+/**
+ * Days in a row on which anything was ticked or noted. Skipped, as in streaks(): an empty today
+ * and empty days on which none of the active habits was planned.
+ */
+export function filledStreak(habits: Habit[], days: Days, today: DateStr): number {
+  const first = Object.keys(days).filter((d) => isFilled(days[d])).sort()[0];
+  if (!first) return 0;
+  let count = 0;
+  for (let date = today; date >= first; date = addDays(date, -1)) {
+    if (isFilled(days[date])) count++;
+    else if (date !== today) {
+      const dayOff = habits.some((h) => isActiveOn(h, date)) && plannedHabits(habits, date).length === 0;
+      if (!dayOff) break;
+    }
+  }
+  return count;
 }

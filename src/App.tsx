@@ -1,10 +1,12 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { Flame } from 'lucide-react';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { createFirestoreStore } from './data/firestoreStore';
 import { createGuestStore } from './data/guestStore';
 import { createSampleData } from './data/sampleData';
 import type { DataStore } from './data/store';
 import { firebase } from './firebase';
 import { toDateStr } from './logic/dates';
+import { filledStreak } from './logic/stats';
 import { SettingsScreen, type Account } from './screens/SettingsScreen';
 import { StartScreen } from './screens/StartScreen';
 import { SummaryScreen } from './screens/SummaryScreen';
@@ -12,7 +14,7 @@ import { TodayScreen } from './screens/TodayScreen';
 import { WeekScreen } from './screens/WeekScreen';
 import { YearScreen } from './screens/YearScreen';
 import { signOut, useSession } from './session';
-import { Icon, IconButton, type IconName } from './ui/components';
+import { HeaderContext, Icon, IconButton, type IconName } from './ui/components';
 import { StoreContext, useAccent, useTheme, useToday, type ThemeControl } from './ui/hooks';
 
 type Tab = 'year' | 'today' | 'week' | 'summary';
@@ -108,8 +110,10 @@ function Shell(props: {
   const today = useToday();
   const [tab, setTab] = useState<Tab>('today');
   const [settings, setSettings] = useState(false);
-  const { accent } = useSyncExternalStore(props.store.subscribe, props.store.getData);
+  const [header, setHeader] = useState<HTMLElement | null>(null);
+  const { accent, habits, days } = useSyncExternalStore(props.store.subscribe, props.store.getData);
   useAccent(accent, props.theme.theme);
+  const streak = useMemo(() => filledStreak(habits, days, today), [habits, days, today]);
   const Screen = SCREENS[tab];
 
   // Braces matter: scrollTo() returns a promise in newer browsers, which React rejects.
@@ -119,14 +123,23 @@ function Shell(props: {
 
   return (
     <StoreContext value={props.store}>
-      <header>
-        <h1>{TABS.find((t) => t.id === tab)?.label}</h1>
-        <IconButton icon="settings" label="Ustawienia" onClick={() => setSettings(true)} />
+      <header ref={setHeader}>
+        <div className="title-row">
+          <p className="streak">
+            <Flame aria-hidden="true" />
+            <span aria-hidden="true">{streak}</span>
+            <span className="visually-hidden">Seria: {streak} {streak === 1 ? 'dzień' : 'dni'} z rzędu</span>
+          </p>
+          <h1 className="app-name">Next6months</h1>
+          <IconButton icon="settings" label="Ustawienia" onClick={() => setSettings(true)} />
+        </div>
       </header>
       {props.banner}
-      <main key={tab} className="screen">
+      <main key={tab} className="screen" aria-label={TABS.find((t) => t.id === tab)?.label}>
         {/* A new day resets the screen, so it never stays on yesterday by accident. */}
-        <Screen key={today} today={today} />
+        <HeaderContext value={header}>
+          <Screen key={today} today={today} />
+        </HeaderContext>
       </main>
       <nav aria-label="Główne">
         {TABS.map((t) => (
