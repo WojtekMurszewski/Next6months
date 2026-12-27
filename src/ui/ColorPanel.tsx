@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, ty
 import { createPortal } from 'react-dom';
 import { hexToHsv, hsvToHex, parseHex, type Hsv } from '../logic/color';
 import {
-  DEFAULT_PALETTE, MAX_COLORS, MIN_COLORS, addColor, canAdd, normalizePalette, removeColor, replaceColor,
+  DEFAULT_PALETTE, MAX_COLORS, MIN_COLORS, canAdd, normalizePalette, removeColor, replaceColor,
 } from '../logic/palette';
 import { COLORS, ICONS, tint, type Appearance, type ColorKey } from './appearance';
 import { closeDialog, isClosing } from './closeDialog';
@@ -29,8 +29,17 @@ export function ColorPanel(props: {
   const [hsv, setHsv] = useState(() => hexToHsv(currentHex(props.value.color)));
   const [touched, setTouched] = useState(false);
   const [hint, setHint] = useState('');
-  /** Palette being edited, the selected colour, and the item's colour to come back to. */
-  const [edit, setEdit] = useState<{ colors: string[]; index: number; before: Hsv } | null>(null);
+  /**
+   * Set while the palette is being changed: a draft with the selected colour, and the
+   * item's colour to come back to. When adding, the new colour is the last one in the draft.
+   */
+  const [edit, setEdit] = useState<{
+    mode: 'add' | 'edit';
+    colors: string[];
+    index: number;
+    before: Hsv;
+  } | null>(null);
+  const adding = edit?.mode === 'add';
   const [restoring, setRestoring] = useState(false);
 
   useEffect(() => {
@@ -56,21 +65,29 @@ export function ColorPanel(props: {
     if (edit) setEdit({ ...edit, index });
     else setTouched(true);
   };
-  const add = () => {
-    if (!canAdd(data.palette, hex)) return setHint('Ten kolor już jest w palecie. Ustaw niżej inny i dotknij „+”.');
-    store.savePalette(addColor(data.palette, hex));
+  const startAdd = () => {
+    setHint('');
+    setEdit({ mode: 'add', colors: [...data.palette, hex], index: data.palette.length, before: hsv });
+  };
+  /** The new colour goes to the palette and is chosen for the item right away. */
+  const finishAdd = () => {
+    if (!edit) return;
+    if (!canAdd(data.palette, hex)) return setHint('Ten kolor już jest w palecie. Zmień go niżej.');
+    store.savePalette(normalizePalette(edit.colors));
     setTouched(true);
+    setEdit(null);
   };
 
   const startEdit = () => {
     const index = Math.max(0, data.palette.indexOf(hex));
     setHint('');
-    setEdit({ colors: data.palette, index, before: hsv });
+    setEdit({ mode: 'edit', colors: data.palette, index, before: hsv });
     setHsv(hexToHsv(data.palette[index]!));
   };
   const endEdit = (save: boolean) => {
     if (!edit) return;
     if (save) store.savePalette(normalizePalette(edit.colors));
+    setHint('');
     setHsv(edit.before);
     setEdit(null);
     setRestoring(false);
@@ -97,12 +114,14 @@ export function ColorPanel(props: {
     void closeDialog(ref.current);
   };
 
+  const title = adding ? 'Nowy kolor' : edit ? 'Edytuj paletę' : 'Kolor';
+
   return createPortal(
     <dialog
       ref={ref}
       tabIndex={-1}
       className="color-panel"
-      aria-label={edit ? 'Edytuj paletę' : 'Kolor'}
+      aria-label={title}
       onClose={props.onClose}
       onCancel={(e) => {
         if (e.target !== ref.current) return;
@@ -111,10 +130,12 @@ export function ColorPanel(props: {
       }}
     >
       <div className="panel-head">
-        <IconButton icon="close" label={edit ? 'Odrzuć zmiany palety' : 'Anuluj wybór koloru'} onClick={cancel} />
-        <h2>{edit ? 'Edytuj paletę' : 'Kolor'}</h2>
+        <IconButton icon="close" label={adding ? 'Nie dodawaj koloru' : edit ? 'Odrzuć zmiany palety' : 'Anuluj wybór koloru'} onClick={cancel} />
+        <h2>{title}</h2>
         {edit ? (
-          <button type="button" className="panel-done" onClick={() => endEdit(true)}>Gotowe</button>
+          <button type="button" className="panel-done" onClick={adding ? finishAdd : () => endEdit(true)}>
+            {adding ? 'Dodaj' : 'Gotowe'}
+          </button>
         ) : (
           <IconButton icon="check" label="Zatwierdź kolor" onClick={confirm} />
         )}
@@ -136,21 +157,22 @@ export function ColorPanel(props: {
                 style={tint(color)}
                 aria-label={`Kolor ${color}`}
                 aria-pressed={active}
+                disabled={adding && !active}
                 onClick={() => choose(i)}
               >
-                <span>{active && <Icon name={edit ? 'edit' : 'check'} />}</span>
+                <span>{active && <Icon name={adding ? 'plus' : edit ? 'edit' : 'check'} />}</span>
               </button>
             );
           })}
           {!edit && palette.length < MAX_COLORS && (
-            <button type="button" className="palette-add" aria-label="Dodaj ustawiony kolor do palety" onClick={add}>
+            <button type="button" className="palette-add" aria-label="Dodaj własny kolor" onClick={startAdd}>
               <span><Icon name="plus" /></span>
             </button>
           )}
         </div>
-        {hint && <p className="hint" role="status">{hint}</p>}
-
-        {edit ? (
+        {adding ? (
+          <p className="hint" role="status">{hint || 'Ustaw kolor niżej, a potem dotknij „Dodaj”.'}</p>
+        ) : edit ? (
           <>
             <p className="hint">
               {restoring

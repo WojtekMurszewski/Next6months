@@ -25,7 +25,7 @@ Interfejs po polsku. Ze mną rozmawiaj po polsku; kod i nazwy w kodzie po angiel
 ### Ikony i kolory
 - Nawyk, cel tygodniowy i cel roczny mają ikonę (ok. 30 do wyboru) i dowolny kolor, wybierane przy dodawaniu i edycji.
 - Ikona, ptaszek i tekst na kolorze są automatycznie jasne lub ciemne, żeby były czytelne w obu motywach. Kolor stosuj też na polach do odznaczania i pasku postępu.
-- Dziś i Tydzień: po lewej kafelek z ikoną na tle koloru (bez ołówka; podpowiedź o gestach tylko dla gościa), pola do odznaczania po prawej, w zasięgu kciuka. Rok: ikona i ołówek w nagłówku celu.
+- Dziś i Tydzień: po lewej kafelek z ikoną na tle koloru (bez ołówka; podpowiedź o gestach tylko dla gościa), pola do odznaczania po prawej, w zasięgu kciuka. Rok: sama ikona w nagłówku celu, bez ołówka; w oknie celu dopisek „Cel na {rok}”.
 - Wszędzie: odznacza tylko samo pole, dotknięcie wiersza gdziekolwiek indziej otwiera edycję (także w minionych dniach), przytrzymanie przesuwa.
 - Tworzenie i edycja na całym ekranie: × w lewym górnym rogu (wyjście bez zapisu), na środku „Utwórz” albo „Edytuj”, potem nazwa, przyciski ikony i koloru obok siebie, dalej reszta pól. Dni tygodnia w jednej linii.
 - Wartości domyślne są zawsze ustawione; starsze wpisy bez ikony lub koloru też je dostają.
@@ -33,6 +33,7 @@ Interfejs po polsku. Ze mną rozmawiaj po polsku; kod i nazwy w kodzie po angiel
 ### Wybór koloru
 - Panel od góry: „X” (anuluj) i „✓” (zatwierdź), duży podgląd ikony na wybranym kolorze, paleta z polem „+” na własny kolor, kwadrat nasycenia i jasności, suwak odcienia, pole HEX. Bez kłódek i płatnych opcji. Ma działać wygodnie palcem.
 - Paleta: domyślnie 9 kolorów (w tym drugi, mocniejszy czerwony), od 1 do 14.
+- „+” najpierw otwiera ustawianie nowego koloru, a do palety dodaje go dopiero „Dodaj” (X rezygnuje). Dodany kolor jest od razu wybrany dla zadania.
 - „Edytuj paletę”: każdy kolor, także domyślny, można zmienić, usunąć lub zastąpić własnym. Jest „Przywróć domyślne”.
 - Zmiana lub usunięcie koloru w palecie nie zmienia koloru istniejących zadań (zadanie przechowuje sam kolor, nie odwołanie do palety).
 - Paleta zapisuje się na koncie właściciela. U gościa nie zapisuje się wcale.

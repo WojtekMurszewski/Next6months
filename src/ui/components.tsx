@@ -222,6 +222,8 @@ export function EditorScreen(props: {
   /** Full name for screen readers, e.g. "Edytuj nawyk". */
   label: string;
   isNew: boolean;
+  /** Small line under the heading. */
+  subtitle?: string;
   canSubmit: boolean;
   onClose: () => void;
   onSubmit: () => void;
@@ -257,7 +259,10 @@ export function EditorScreen(props: {
       >
         <div className="editor-head">
           <IconButton icon="close" label="Zamknij bez zapisywania" onClick={() => void closeDialog(ref.current)} />
-          <h2>{isNew ? 'Utwórz' : 'Edytuj'}</h2>
+          <div>
+            <h2>{isNew ? 'Utwórz' : 'Edytuj'}</h2>
+            {props.subtitle && <p>{props.subtitle}</p>}
+          </div>
         </div>
         {props.children}
         <div className="editor-save">

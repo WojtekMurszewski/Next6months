@@ -306,7 +306,7 @@ button.tile:active { transform: scale(0.9); }
 .goal.is-weekly { padding: 12px 14px 14px; border-radius: 18px; }
 .is-weekly .goal-head { gap: 12px; margin: 0 0 12px; }
 .is-weekly .boxes { justify-content: flex-end; }
-.goal-head { display: flex; align-items: center; gap: 8px; min-height: 44px; margin-right: -12px; }
+.goal-head { display: flex; align-items: center; gap: 0; min-height: 44px; margin-left: -11px; }
 .goal-head h3 { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .progress { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
 .progress span { display: block; height: 100%; border-radius: 4px; background: var(--accent); transition: width 0.25s; }
@@ -402,6 +402,7 @@ dialog {
   text-align: center;
 }
 .editor-head .icon-button { color: var(--text); }
+.editor-head p { color: var(--muted); font-size: 0.875rem; }
 .editor-save {
   position: sticky;
   bottom: 0;
@@ -459,6 +460,7 @@ dialog {
 .palette .icon { width: 20px; height: 20px; stroke-width: 3; }
 .palette [aria-pressed='true'] { box-shadow: 0 0 0 2px var(--text); }
 .palette .palette-add span { border: 2px dashed var(--control); background: none; box-shadow: none; color: var(--text); }
+.palette button:disabled { opacity: 0.4; }
 .palette-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .palette-actions .button { padding: 0 8px; }
 .palette-actions .danger:disabled { opacity: 0.45; }

@@ -11,7 +11,7 @@ import {
 import { AppearancePicker, ItemIcon } from '../ui/AppearancePicker';
 import { appearanceOf, tint } from '../ui/appearance';
 import {
-  AddButton, ConfirmButton, EditorScreen, FormDialog, Icon, IconButton, NameField, NumberField, ProgressBar, editOnClick,
+  AddButton, ConfirmButton, GestureHint, EditorScreen, FormDialog, Icon, IconButton, NameField, NumberField, ProgressBar, editOnClick,
 } from '../ui/components';
 import { closeDialog } from '../ui/closeDialog';
 import { longDate, shortDate } from '../ui/format';
@@ -33,10 +33,17 @@ export function YearScreen({ today }: { today: DateStr }) {
   const renderGoal = (goal: YearGoal) => (
     <>
       <div className="goal-head">
-        <ItemIcon item={goal} kind="year" />
+        <button
+          type="button"
+          className="icon-button"
+          aria-label={`Edytuj: ${goal.title}`}
+          title="Edytuj"
+          onClick={() => setEditing(goal)}
+        >
+          <ItemIcon item={goal} kind="year" />
+        </button>
         <h3>{goal.title}</h3>
         <span className="count">{goal.entries.length} z {goal.target}</span>
-        <IconButton icon="edit" label={`Edytuj: ${goal.title}`} onClick={() => setEditing(goal)} />
       </div>
       <ProgressBar ratio={progress(goal.entries.length, goal.target)} label={`Postęp: ${goal.title}`} />
       {goal.target <= MAX_BOXES ? (
@@ -102,6 +109,7 @@ export function YearScreen({ today }: { today: DateStr }) {
           </ul>
         </section>
       )}
+      {goals.length > 0 && store.isGuest && <GestureHint />}
       <AddButton label={`Dodaj cel na ${year}`} onClick={() => setEditing('new')} />
 
       {editing && (
@@ -236,6 +244,7 @@ function YearGoalDialog(props: { goal: YearGoal | null; year: number; onClose: (
     <EditorScreen
       label={goal ? 'Edytuj cel roczny' : 'Utwórz cel roczny'}
       isNew={!goal}
+      subtitle={`Cel na ${year}`}
       onClose={props.onClose}
       onSubmit={() =>
         store.saveYearGoal({
