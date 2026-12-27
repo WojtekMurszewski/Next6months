@@ -1,5 +1,5 @@
 import { Flame } from 'lucide-react';
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { createFirestoreStore } from './data/firestoreStore';
 import { createGuestStore } from './data/guestStore';
 import { createSampleData } from './data/sampleData';
@@ -16,6 +16,7 @@ import { YearScreen } from './screens/YearScreen';
 import { signOut, useSession } from './session';
 import { HeaderContext, Icon, IconButton, type IconName } from './ui/components';
 import { StoreContext, useAccent, useTheme, useToday, type ThemeControl } from './ui/hooks';
+import { useScreenSwipe } from './ui/useScreenSwipe';
 
 type Tab = 'year' | 'today' | 'week' | 'summary';
 
@@ -109,12 +110,27 @@ function Shell(props: {
 }) {
   const today = useToday();
   const [tab, setTab] = useState<Tab>('today');
+  /** Side from which the screen comes in after a swipe. */
+  const [from, setFrom] = useState<'left' | 'right' | null>(null);
+  const main = useRef<HTMLElement>(null);
   const [settings, setSettings] = useState(false);
   const [header, setHeader] = useState<HTMLElement | null>(null);
   const { accent, habits, days } = useSyncExternalStore(props.store.subscribe, props.store.getData);
   useAccent(accent, props.theme.theme);
   const streak = useMemo(() => filledStreak(habits, days, today), [habits, days, today]);
   const Screen = SCREENS[tab];
+
+  const neighbour = (direction: 1 | -1) => TABS[TABS.findIndex((t) => t.id === tab) + direction];
+  useScreenSwipe({
+    screen: main,
+    canMove: (direction) => neighbour(direction) !== undefined,
+    onMove: (direction) => {
+      const next = neighbour(direction);
+      if (!next) return;
+      setFrom(direction === 1 ? 'right' : 'left');
+      setTab(next.id);
+    },
+  });
 
   // Braces matter: scrollTo() returns a promise in newer browsers, which React rejects.
   useEffect(() => {
@@ -135,7 +151,12 @@ function Shell(props: {
         </div>
       </header>
       {props.banner}
-      <main key={tab} className="screen" aria-label={TABS.find((t) => t.id === tab)?.label}>
+      <main
+        key={tab}
+        ref={main}
+        className={from ? `screen from-${from}` : 'screen'}
+        aria-label={TABS.find((t) => t.id === tab)?.label}
+      >
         {/* A new day resets the screen, so it never stays on yesterday by accident. */}
         <HeaderContext value={header}>
           <Screen key={today} today={today} />
@@ -147,7 +168,10 @@ function Shell(props: {
             key={t.id}
             type="button"
             aria-current={t.id === tab ? 'page' : undefined}
-            onClick={() => setTab(t.id)}
+            onClick={() => {
+              setFrom(null);
+              setTab(t.id);
+            }}
           >
             <Icon name={t.icon} />
             {t.label}
