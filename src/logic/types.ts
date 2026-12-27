@@ -12,8 +12,9 @@ export interface ScheduleEntry {
 export interface Habit {
   id: string;
   name: string;
-  /** Keys from ui/appearance.ts; missing in older items. */
+  /** Key from ui/appearance.ts; missing in older items. */
   icon?: string;
+  /** "#rrggbb", or a colour name in older items. */
   color?: string;
   /** Position set by dragging, see order.ts. */
   order?: number;
@@ -31,8 +32,9 @@ export interface TargetEntry {
 export interface WeeklyGoal {
   id: string;
   name: string;
-  /** Keys from ui/appearance.ts; missing in older items. */
+  /** Key from ui/appearance.ts; missing in older items. */
   icon?: string;
+  /** "#rrggbb", or a colour name in older items. */
   color?: string;
   /** Position set by dragging, see order.ts. */
   order?: number;
@@ -51,8 +53,9 @@ export interface YearGoal {
   id: string;
   year: number;
   title: string;
-  /** Keys from ui/appearance.ts; missing in older items. */
+  /** Key from ui/appearance.ts; missing in older items. */
   icon?: string;
+  /** "#rrggbb", or a colour name in older items. */
   color?: string;
   /** Position set by dragging, see order.ts. */
   order?: number;
@@ -73,6 +76,8 @@ export interface AppData {
   weeklyGoals: WeeklyGoal[];
   yearGoals: YearGoal[];
   days: Days;
+  /** Colours offered when choosing one, "#rrggbb"; items do not refer to it. */
+  palette: string[];
 }
 
 export const EMPTY_DAY: Day = { habits: {}, weekly: {}, note: '' };

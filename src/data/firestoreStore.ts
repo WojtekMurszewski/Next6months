@@ -2,6 +2,7 @@ import {
   collection, deleteDoc, deleteField, doc, onSnapshot, setDoc, writeBatch,
   type DocumentData, type Firestore, type QuerySnapshot,
 } from 'firebase/firestore';
+import { DEFAULT_PALETTE, normalizePalette } from '../logic/palette';
 import { EMPTY_DAY, type Day, type Days } from '../logic/types';
 import { createMemory, datesWithTicks, upsert, withOrder, without, withoutTicks } from './memory';
 import type { DataStore } from './store';
@@ -38,9 +39,10 @@ export function dayPatch(before: Day, after: Day, remove: () => unknown): Docume
 }
 
 export function createFirestoreStore(db: Firestore, uid: string, callbacks: Callbacks): FirestoreStore {
-  const memory = createMemory({ habits: [], weeklyGoals: [], yearGoals: [], days: {} });
+  const memory = createMemory({ habits: [], weeklyGoals: [], yearGoals: [], days: {}, palette: DEFAULT_PALETTE });
   const { getData, update } = memory;
   const path = (name: string) => collection(db, 'users', uid, name);
+  const paletteDoc = doc(db, 'users', uid, 'settings', 'palette');
   // Offline, these promises stay pending until the connection is back; never await them in the UI.
   const run = (write: Promise<void>) => void write.catch(callbacks.onError);
 
@@ -66,6 +68,12 @@ export function createFirestoreStore(db: Firestore, uid: string, callbacks: Call
       for (const d of s.docs) days[d.id] = { ...EMPTY_DAY, ...d.data() };
       update({ days });
     }),
+    // Not needed to start the app: the default palette is used until this arrives.
+    onSnapshot(
+      paletteDoc,
+      (d) => update({ palette: normalizePalette(d.data()?.colors) }),
+      callbacks.onError,
+    ),
   ];
 
   const saveItem = (name: string, { id, ...fields }: { id: string }) =>
@@ -107,6 +115,10 @@ export function createFirestoreStore(db: Firestore, uid: string, callbacks: Call
       if (Object.keys(patch).length === 0) return;
       update({ days: { ...getData().days, [date]: day } });
       run(setDoc(doc(path('days'), date), patch, { merge: true }));
+    },
+    savePalette(palette) {
+      update({ palette });
+      run(setDoc(paletteDoc, { colors: palette }));
     },
     saveOrder(list, positions) {
       update(withOrder(getData(), list, positions));

@@ -128,7 +128,10 @@ export function FormDialog(props: {
       ref={ref}
       tabIndex={-1}
       aria-label={props.title}
-      onClose={props.onClose} onCancel={(e) => {
+      onClose={(e) => {
+        // React also passes on the event from a dialog opened inside this one.
+        if (e.target === ref.current) props.onClose();
+      }} onCancel={(e) => {
         // Esc and the Android back gesture; the event also bubbles from other elements.
         if (e.target !== ref.current) return;
         e.preventDefault();
@@ -234,7 +237,10 @@ export function EditorScreen(props: {
     else ref.current?.focus();
   }, [isNew]);
   return (
-    <dialog ref={ref} tabIndex={-1} className="editor" aria-label={props.label} onClose={props.onClose} onCancel={(e) => {
+    <dialog ref={ref} tabIndex={-1} className="editor" aria-label={props.label} onClose={(e) => {
+        // React also passes on the event from a dialog opened inside this one.
+        if (e.target === ref.current) props.onClose();
+      }} onCancel={(e) => {
         // Esc and the Android back gesture; the event also bubbles from other elements.
         if (e.target !== ref.current) return;
         e.preventDefault();

@@ -8,6 +8,7 @@ import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createFirestoreStore, type FirestoreStore } from '../src/data/firestoreStore';
 import { createHabit } from '../src/logic/habits';
+import { DEFAULT_PALETTE } from '../src/logic/palette';
 import { createWeeklyGoal } from '../src/logic/weekly';
 
 let env: RulesTestEnvironment;
@@ -139,6 +140,20 @@ describe('firestore store', () => {
     );
     expect(await read('users/owner/habits/b')).toMatchObject({ name: 'B', order: 0 });
     store.close();
+  });
+
+  it('saves the palette for the next session and uses the default one before that', async () => {
+    const store = await open(as('owner'));
+    expect(store.getData().palette).toEqual(DEFAULT_PALETTE);
+    store.savePalette(['#123456', '#abcdef']);
+    await vi.waitFor(async () =>
+      expect(await read('users/owner/settings/palette')).toEqual({ colors: ['#123456', '#abcdef'] }),
+    );
+    store.close();
+    const again = await open(as('owner'));
+    await vi.waitFor(() => expect(again.getData().palette).toEqual(['#123456', '#abcdef']));
+    again.close();
+    await assertFails(getDoc(doc(as('second'), 'users/owner/settings/palette')));
   });
 
   it('reports a denied account instead of staying silent', async () => {

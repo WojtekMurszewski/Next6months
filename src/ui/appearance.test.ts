@@ -1,52 +1,62 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { COLORS, ICONS, ON_COLOR, appearanceOf } from './appearance';
+import { contrast } from '../logic/color';
+import { DEFAULT_PALETTE } from '../logic/palette';
+import { BACKGROUNDS, COLORS, ICONS, appearanceOf, shades } from './appearance';
 
 const css = readFileSync('src/styles.css', 'utf8');
 /** Reads a theme variable: the first definition is the light theme, the second the dark one. */
 const themeColor = (name: string, theme: 'light' | 'dark') =>
   [...css.matchAll(new RegExp(`--${name}: (#[0-9a-f]{6});`, 'g'))][theme === 'light' ? 0 : 1]![1]!;
 
-function luminance(hex: string): number {
-  const [r, g, b] = [1, 3, 5].map((i) => {
-    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
-    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
-}
-function contrast(a: string, b: string): number {
-  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
-  return (hi! + 0.05) / (lo! + 0.05);
-}
+const EXTREMES = ['#ffffff', '#000000', '#808080', '#ffff00', '#0000ff', '#f4f6f3', '#1b231f'];
 
 describe('colours', () => {
-  const cases = Object.entries(COLORS).flatMap(([key, c]) =>
-    (['light', 'dark'] as const).map((theme) => ({ key, theme, color: c[theme] })),
+  const cases = [...Object.keys(COLORS), ...DEFAULT_PALETTE, ...EXTREMES].flatMap((color) =>
+    (['light', 'dark'] as const).map((theme) => ({ color, theme })),
   );
-  it.each(cases)('$key is readable in the $theme theme', ({ theme, color }) => {
-    expect(contrast(color, ON_COLOR[theme])).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(color, themeColor('surface', theme))).toBeGreaterThanOrEqual(3);
-    expect(contrast(color, themeColor('bg', theme))).toBeGreaterThanOrEqual(3);
-    // A done cell next to a missed one, and a filled progress bar on its track.
-    expect(contrast(color, themeColor('missed', theme))).toBeGreaterThanOrEqual(3);
-    expect(contrast(color, themeColor('line', theme))).toBeGreaterThanOrEqual(3);
+  it.each(cases)('$color is readable in the $theme theme', ({ color, theme }) => {
+    const s = shades(color, theme);
+    expect(contrast(s.fill, s.onFill)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(s.ink, s.onInk)).toBeGreaterThanOrEqual(4.5);
+    for (const background of ['surface', 'bg', 'missed', 'line']) {
+      expect(contrast(s.ink, themeColor(background, theme))).toBeGreaterThanOrEqual(3);
+    }
+    expect(contrast(s.edge, themeColor('surface', theme))).toBeGreaterThanOrEqual(1.6);
   });
-  it('use the same text colour as the stylesheet', () => {
-    expect(ON_COLOR).toEqual({ light: themeColor('on-accent', 'light'), dark: themeColor('on-accent', 'dark') });
+  it('shows a chosen colour exactly, in both themes', () => {
+    expect(shades('#7fb0ff', 'light').fill).toBe('#7fb0ff');
+    expect(shades('#7fb0ff', 'dark').fill).toBe('#7fb0ff');
+  });
+  it('leaves the shades of older named colours alone', () => {
+    for (const [name, c] of Object.entries(COLORS)) {
+      expect(shades(name, 'light').ink).toBe(c.light);
+      expect(shades(name, 'dark').ink).toBe(c.dark);
+    }
+  });
+  it('uses the same backgrounds as the stylesheet', () => {
+    for (const theme of ['light', 'dark'] as const) {
+      expect(BACKGROUNDS[theme]).toEqual({
+        surface: themeColor('surface', theme),
+        hardest: themeColor('missed', theme),
+      });
+    }
   });
 });
 
 describe('appearance', () => {
-  it('offers 30 icons and 8 colours', () => {
+  it('offers 30 icons', () => {
     expect(Object.keys(ICONS)).toHaveLength(30);
-    expect(Object.keys(COLORS)).toHaveLength(8);
   });
-  it('has defaults for new items and older ones saved without it', () => {
-    expect(appearanceOf(null, 'habit')).toEqual({ icon: 'check', color: 'green' });
+  it('gives new items the first default colour', () => {
+    expect(appearanceOf(null, 'habit')).toEqual({ icon: 'check', color: DEFAULT_PALETTE[0] });
+  });
+  it('keeps older items as they were', () => {
     expect(appearanceOf({}, 'weekly')).toEqual({ icon: 'dumbbell', color: 'green' });
     expect(appearanceOf({ color: 'blue' }, 'year')).toEqual({ icon: 'flag', color: 'blue' });
   });
-  it('ignores unknown values', () => {
-    expect(appearanceOf({ icon: 'toString', color: 'nope' }, 'habit')).toEqual({ icon: 'check', color: 'green' });
+  it('accepts any HEX colour and ignores unknown values', () => {
+    expect(appearanceOf({ icon: 'water', color: '#123abc' }, 'habit')).toEqual({ icon: 'water', color: '#123abc' });
+    expect(appearanceOf({ icon: 'toString', color: 'toString' }, 'habit')).toEqual({ icon: 'check', color: 'green' });
   });
 });

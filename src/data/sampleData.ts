@@ -1,5 +1,6 @@
 import { addDays, weekStartOf, weekdayOf, yearOf } from '../logic/dates';
 import { isPlannedOn } from '../logic/habits';
+import { DEFAULT_PALETTE } from '../logic/palette';
 import type { AppData, DateStr, Days, Habit, WeeklyGoal, YearGoal } from '../logic/types';
 
 const HISTORY_DAYS = 80;
@@ -9,24 +10,24 @@ const EVERY_DAY = [0, 1, 2, 3, 4, 5, 6];
 export function createSampleData(today: DateStr): AppData {
   const start = weekStartOf(addDays(today, -HISTORY_DAYS));
   const habits: Habit[] = [
-    { ...habit('water', 'Wypić 2 litry wody', EVERY_DAY, start), icon: 'water', color: 'blue' },
-    { ...habit('reading', 'Czytać 20 minut', EVERY_DAY, start), icon: 'book', color: 'purple' },
-    { ...habit('english', 'Angielski', [0, 1, 2, 3, 4], start), icon: 'languages', color: 'orange' },
-    { ...habit('stretching', 'Rozciąganie', [0, 2, 4, 6], addDays(start, 21)), icon: 'calm', color: 'pink' },
+    { ...habit('water', 'Wypić 2 litry wody', EVERY_DAY, start), icon: 'water', color: '#7fb0ff' },
+    { ...habit('reading', 'Czytać 20 minut', EVERY_DAY, start), icon: 'book', color: '#b99bff' },
+    { ...habit('english', 'Angielski', [0, 1, 2, 3, 4], start), icon: 'languages', color: '#ffa25c' },
+    { ...habit('stretching', 'Rozciąganie', [0, 2, 4, 6], addDays(start, 21)), icon: 'calm', color: '#f58cc0' },
     {
       ...habit('sweets', 'Dzień bez słodyczy', EVERY_DAY, start),
       icon: 'apple',
-      color: 'red',
+      color: '#ff8a80',
       archivedFrom: addDays(today, -20),
     },
   ];
   const weeklyGoals: WeeklyGoal[] = [
-    { id: 'gym', name: 'Siłownia', icon: 'dumbbell', color: 'green', targets: [{ from: start, target: 4 }], activeFrom: start },
+    { id: 'gym', name: 'Siłownia', icon: 'dumbbell', color: '#52c78f', targets: [{ from: start, target: 4 }], activeFrom: start },
     {
       id: 'running',
       name: 'Bieganie',
       icon: 'footprints',
-      color: 'orange',
+      color: '#ffa25c',
       targets: [
         { from: start, target: 2 },
         { from: weekStartOf(addDays(today, -28)), target: 3 },
@@ -37,7 +38,7 @@ export function createSampleData(today: DateStr): AppData {
       id: 'family',
       name: 'Telefon do rodziców',
       icon: 'phone',
-      color: 'pink',
+      color: '#f58cc0',
       targets: [{ from: start, target: 1 }],
       activeFrom: start,
     },
@@ -59,7 +60,7 @@ export function createSampleData(today: DateStr): AppData {
   days[addDays(today, -1)]!.note = 'Dobry dzień. Trening rano, wieczorem dwa rozdziały książki.';
   days[addDays(today, -2)]!.note = 'Mało snu, ale plan prawie zrobiony.';
 
-  return { habits, weeklyGoals, yearGoals: sampleYearGoals(today), days };
+  return { habits, weeklyGoals, yearGoals: sampleYearGoals(today), days, palette: DEFAULT_PALETTE };
 }
 
 function habit(id: string, name: string, days: number[], from: DateStr): Habit {
@@ -90,11 +91,11 @@ function sampleYearGoals(today: DateStr): YearGoal[] {
     })),
   });
   return [
-    { ...goal('rysy', 'Wejść na Rysy', 1, 1), icon: 'mountain', color: 'teal' },
-    { ...goal('books', 'Przeczytać 6 książek', 6, 4), icon: 'book', color: 'purple' },
-    { ...goal('cities', 'Odwiedzić 3 nowe miasta', 3, 2), icon: 'travel', color: 'amber' },
-    { ...goal('pool', 'Basen 40 razy', 40, 27), icon: 'waves', color: 'blue' },
-    { ...goal('half', 'Przebiec półmaraton', 1, 0, year + 1), icon: 'trophy', color: 'orange' },
-    { ...goal('books-next', 'Przeczytać 12 książek', 12, 0, year + 1), icon: 'book', color: 'purple' },
+    { ...goal('rysy', 'Wejść na Rysy', 1, 1), icon: 'mountain', color: '#45c4d6' },
+    { ...goal('books', 'Przeczytać 6 książek', 6, 4), icon: 'book', color: '#b99bff' },
+    { ...goal('cities', 'Odwiedzić 3 nowe miasta', 3, 2), icon: 'travel', color: '#e8c34a' },
+    { ...goal('pool', 'Basen 40 razy', 40, 27), icon: 'waves', color: '#7fb0ff' },
+    { ...goal('half', 'Przebiec półmaraton', 1, 0, year + 1), icon: 'trophy', color: '#ffa25c' },
+    { ...goal('books-next', 'Przeczytać 12 książek', 12, 0, year + 1), icon: 'book', color: '#b99bff' },
   ];
 }

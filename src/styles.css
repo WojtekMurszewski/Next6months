@@ -31,12 +31,26 @@
   --danger: #ff9a86;
 }
 
-/* An item's own colour, see ui/appearance.ts. */
+/*
+ * An item's own colour, see ui/appearance.ts. "fill" is the exact colour, for tiles and boxes;
+ * "accent" is a shade of it that stands out from the background, for thin things.
+ */
+:root { --fill: var(--accent); --on-fill: var(--on-accent); --edge: var(--accent); }
 .tinted {
-  --accent: var(--tint-light);
+  --fill: var(--light-fill);
+  --on-fill: var(--light-on-fill);
+  --edge: var(--light-edge);
+  --accent: var(--light-ink);
+  --on-accent: var(--light-on-ink);
   --accent-soft: color-mix(in srgb, var(--accent) 16%, var(--surface));
 }
-:root[data-theme='dark'] .tinted { --accent: var(--tint-dark); }
+:root[data-theme='dark'] .tinted {
+  --fill: var(--dark-fill);
+  --on-fill: var(--dark-on-fill);
+  --edge: var(--dark-edge);
+  --accent: var(--dark-ink);
+  --on-accent: var(--dark-on-ink);
+}
 .item-icon { color: var(--accent); }
 
 * { box-sizing: border-box; }
@@ -200,7 +214,7 @@ section h3 { margin-top: 20px; color: var(--muted); font-size: 0.875rem; }
   color: transparent;
 }
 .tick .icon { stroke-width: 3; }
-[aria-checked='true'] .tick { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+[aria-checked='true'] .tick { border-color: var(--edge); background: var(--fill); color: var(--on-fill); }
 .habit.is-other { gap: 12px; min-height: 68px; background: none; box-shadow: inset 0 0 0 1px var(--line); }
 .is-other small { display: block; color: var(--muted); }
 
@@ -243,8 +257,9 @@ textarea:read-only { border-color: var(--line); background: none; }
   padding: 0;
   border: 0;
   border-radius: 14px;
-  background: var(--accent);
-  color: var(--on-accent);
+  background: var(--fill);
+  color: var(--on-fill);
+  box-shadow: inset 0 0 0 1.5px var(--edge);
 }
 .tile .icon { width: 26px; height: 26px; }
 button.tile { transition: transform 0.12s; }
@@ -277,8 +292,9 @@ button.tile:active { transform: scale(0.9); }
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  background: var(--accent);
-  color: var(--on-accent);
+  background: var(--fill);
+  color: var(--on-fill);
+  box-shadow: inset 0 0 0 1.5px var(--edge);
 }
 .drag-handle .icon { width: 18px; height: 18px; }
 @keyframes lift {
@@ -315,8 +331,8 @@ button.tile:active { transform: scale(0.9); }
 .box::after { content: ''; position: absolute; inset: -6px; }
 .box .icon { width: 18px; height: 18px; stroke-width: 3; }
 .box small { font-size: 0.75rem; line-height: 1.1; }
-.box.is-done { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
-.box.is-extra { background: var(--accent-soft); color: var(--text); }
+.box.is-done { border-color: var(--edge); background: var(--fill); color: var(--on-fill); }
+.box.is-extra { border-color: var(--accent); background: var(--accent-soft); color: var(--text); }
 .box.is-add { border-style: dashed; color: var(--accent); }
 .box:disabled:not(.is-done) { opacity: 0.45; }
 
@@ -393,6 +409,122 @@ dialog {
   padding: 12px 0 calc(12px + env(safe-area-inset-bottom));
   background: var(--bg);
 }
+/* Choosing a colour: a sheet over the lower part of the screen. */
+.color-panel {
+  width: 100%;
+  max-width: 480px;
+  max-height: calc(100dvh - 24px);
+  margin: auto auto 0;
+  border-radius: 28px 28px 0 0;
+  overscroll-behavior: contain;
+}
+.panel-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: 76px 1fr 76px;
+  align-items: center;
+  padding: 10px 8px 6px;
+  background: var(--bg);
+  text-align: center;
+}
+.panel-head .icon-button { color: var(--text); }
+.panel-head > :last-child { justify-self: end; }
+.panel-done { min-width: 44px; min-height: 44px; padding: 0 8px; border: 0; background: none; color: var(--accent); font-weight: 700; }
+.panel-body { display: grid; gap: 12px; padding: 4px 16px calc(16px + env(safe-area-inset-bottom)); }
+.color-preview {
+  display: grid;
+  place-items: center;
+  justify-self: center;
+  width: 92px;
+  height: 92px;
+  border-radius: 28px;
+  background: var(--fill);
+  color: var(--on-fill);
+  box-shadow: inset 0 0 0 2px var(--edge);
+}
+.color-preview .icon { width: 46px; height: 46px; }
+.palette { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+.palette button { min-height: 46px; padding: 3px; border: 0; border-radius: 15px; background: none; }
+.palette button span {
+  display: grid;
+  place-items: center;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--fill);
+  color: var(--on-fill);
+  box-shadow: inset 0 0 0 1.5px var(--edge);
+}
+.palette .icon { width: 20px; height: 20px; stroke-width: 3; }
+.palette [aria-pressed='true'] { box-shadow: 0 0 0 2px var(--text); }
+.palette .palette-add span { border: 2px dashed var(--control); background: none; box-shadow: none; color: var(--text); }
+.palette-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.palette-actions .button { padding: 0 8px; }
+.palette-actions .danger:disabled { opacity: 0.45; }
+.panel-body .link { justify-self: center; }
+
+.shade {
+  position: relative;
+  height: 180px;
+  margin: 6px 0;
+  border-radius: 20px;
+  background: linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, var(--hue));
+  cursor: crosshair;
+  touch-action: none;
+}
+.shade span {
+  position: absolute;
+  width: 34px;
+  height: 34px;
+  margin: -17px;
+  border: 4px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.5), 0 2px 8px rgb(0 0 0 / 0.4);
+  pointer-events: none;
+}
+.hue {
+  appearance: none;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  touch-action: none;
+}
+.hue::-webkit-slider-runnable-track {
+  height: 14px;
+  border-radius: 7px;
+  background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);
+}
+.hue::-moz-range-track {
+  height: 14px;
+  border-radius: 7px;
+  background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);
+}
+.hue::-webkit-slider-thumb {
+  appearance: none;
+  width: 36px;
+  height: 36px;
+  margin-top: -11px;
+  border: 4px solid #fff;
+  border-radius: 50%;
+  background: var(--hue);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.5), 0 2px 8px rgb(0 0 0 / 0.4);
+}
+.hue::-moz-range-thumb {
+  width: 28px;
+  height: 28px;
+  border: 4px solid #fff;
+  border-radius: 50%;
+  background: var(--hue);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.5), 0 2px 8px rgb(0 0 0 / 0.4);
+}
+.hex-field { display: grid; grid-template-columns: auto 130px 1fr; align-items: center; gap: 12px; }
+.hex-field span { color: var(--muted); font-size: 0.875rem; }
+.hex-field input { font-variant-numeric: tabular-nums; }
+.hex-field [aria-invalid='true'] { border-color: var(--danger); }
+
 dialog::backdrop { background: rgb(0 0 0 / 0.5); }
 dialog form { display: grid; gap: 18px; padding: 20px; }
 .field { display: block; }
@@ -421,24 +553,10 @@ dialog .hint { margin: 0; }
 .link:disabled { display: none; }
 dialog:focus { outline: none; }
 
-.color-picker { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
-.color-picker button {
-  display: grid;
-  place-items: center;
-  min-height: 44px;
-  padding: 0;
-  border: 0;
-  border-radius: 12px;
-  background: var(--accent);
-  color: var(--on-accent);
-}
-.color-picker [aria-pressed='true'] { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent); }
-.color-picker .icon { stroke-width: 3; }
 .appearance-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .appearance-buttons .button { display: flex; align-items: center; justify-content: center; gap: 10px; background: var(--surface); }
 .appearance-buttons [aria-expanded='true'] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
-.swatch { width: 24px; height: 24px; border-radius: 8px; background: var(--accent); }
-.appearance .color-picker { margin-top: 12px; }
+.swatch { width: 24px; height: 24px; border-radius: 8px; background: var(--fill); box-shadow: inset 0 0 0 1.5px var(--edge); }
 .icon-picker { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-top: 12px; }
 .icon-picker button {
   display: grid;
@@ -450,7 +568,7 @@ dialog:focus { outline: none; }
   background: none;
   color: var(--text);
 }
-.icon-picker [aria-pressed='true'] { background: var(--accent); color: var(--on-accent); }
+.icon-picker [aria-pressed='true'] { background: var(--fill); color: var(--on-fill); box-shadow: inset 0 0 0 1.5px var(--edge); }
 
 .cell { display: block; border-radius: 3px; }
 .cell.done { background: var(--accent); color: var(--on-accent); }
@@ -480,17 +598,17 @@ dialog:focus { outline: none; }
 @keyframes tick-in { from { transform: scale(0.4); } 60% { transform: scale(1.15); } }
 dialog { animation: pop-in 0.18s ease-out; }
 dialog[data-closing] { animation: pop-out 0.14s ease-in forwards; pointer-events: none; }
-.editor { animation: sheet-in 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
-.editor[data-closing] { animation: sheet-out 0.22s cubic-bezier(0.5, 0, 0.8, 0.4) forwards; }
+.editor, .color-panel { animation: sheet-in 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.editor[data-closing], .color-panel[data-closing] { animation: sheet-out 0.22s cubic-bezier(0.5, 0, 0.8, 0.4) forwards; }
 dialog::backdrop { animation: fade-in 0.2s; }
 dialog[data-closing]::backdrop { animation: fade-out 0.2s forwards; }
 .screen { animation: rise-in 0.2s ease-out; }
-.icon-picker, .color-picker, .confirm p { animation: rise-in 0.18s ease-out; }
+.icon-picker, .confirm p { animation: rise-in 0.18s ease-out; }
 .tick, .box, .weekday-picker button, .date-picker button, .segments button { transition: background-color 0.15s, border-color 0.15s, color 0.15s; }
 [aria-checked='true'] .tick .icon { animation: tick-in 0.22s ease-out; }
 
 @media (prefers-reduced-motion: reduce) {
-  dialog, dialog::backdrop, .screen, .icon-picker, .color-picker, .confirm p, .tick .icon { animation: none !important; }
+  dialog, dialog::backdrop, .screen, .icon-picker, .confirm p, .tick .icon { animation: none !important; }
   .progress span, button.tile { transition: none; }
   .sortable { transition: none !important; }
   .is-movable:active { transform: none; }

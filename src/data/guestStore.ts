@@ -13,6 +13,7 @@ export function createGuestStore(initial: AppData): DataStore {
     saveWeeklyGoal: (goal) => update({ weeklyGoals: upsert(getData().weeklyGoals, goal) }),
     saveYearGoal: (goal) => update({ yearGoals: upsert(getData().yearGoals, goal) }),
     saveDay: (date, day) => update({ days: { ...getData().days, [date]: day } }),
+    savePalette: (palette) => update({ palette }),
     saveOrder: (list, positions) => update(withOrder(getData(), list, positions)),
     deleteHabit: (id) =>
       update({

@@ -1,8 +1,6 @@
 import { useState } from 'react';
-import {
-  COLORS, ICONS, appearanceOf, tint, type Appearance, type ColorKey, type IconKey, type ItemKind,
-} from './appearance';
-import { Icon } from './components';
+import { ICONS, appearanceOf, tint, type Appearance, type IconKey, type ItemKind } from './appearance';
+import { ColorPanel } from './ColorPanel';
 
 /** The item's own icon, in its colour when placed inside a "tinted" element. */
 export function ItemIcon(props: { item: { icon?: string; color?: string }; kind: ItemKind }) {
@@ -31,15 +29,11 @@ export function IconTile(props: {
   );
 }
 
-/** Two buttons side by side; each opens its choices below and closes them after a pick. */
+/** Two buttons side by side: icons open below, colours in their own panel. */
 export function AppearancePicker(props: { value: Appearance; onChange: (value: Appearance) => void }) {
   const { value, onChange } = props;
   const [open, setOpen] = useState<'icon' | 'color' | null>(null);
   const { Icon: Chosen, label } = ICONS[value.icon];
-  const pick = (change: Partial<Appearance>) => {
-    onChange({ ...value, ...change });
-    setOpen(null);
-  };
   return (
     <div className="appearance tinted" style={tint(value.color)}>
       <div className="appearance-buttons">
@@ -53,13 +47,7 @@ export function AppearancePicker(props: { value: Appearance; onChange: (value: A
           <Chosen className="icon item-icon" aria-hidden="true" />
           Ikona
         </button>
-        <button
-          type="button"
-          className="button"
-          aria-label={`Kolor: ${COLORS[value.color].label}`}
-          aria-expanded={open === 'color'}
-          onClick={() => setOpen(open === 'color' ? null : 'color')}
-        >
+        <button type="button" className="button" aria-haspopup="dialog" onClick={() => setOpen('color')}>
           <span className="swatch" />
           Kolor
         </button>
@@ -75,7 +63,10 @@ export function AppearancePicker(props: { value: Appearance; onChange: (value: A
                 aria-label={name}
                 title={name}
                 aria-pressed={key === value.icon}
-                onClick={() => pick({ icon: key })}
+                onClick={() => {
+                  onChange({ ...value, icon: key });
+                  setOpen(null);
+                }}
               >
                 <Drawing className="icon" aria-hidden="true" />
               </button>
@@ -84,22 +75,11 @@ export function AppearancePicker(props: { value: Appearance; onChange: (value: A
         </div>
       )}
       {open === 'color' && (
-        <div className="color-picker" role="group" aria-label="Wybór koloru">
-          {(Object.keys(COLORS) as ColorKey[]).map((key) => (
-            <button
-              key={key}
-              type="button"
-              className="tinted"
-              style={tint(key)}
-              aria-label={COLORS[key].label}
-              title={COLORS[key].label}
-              aria-pressed={key === value.color}
-              onClick={() => pick({ color: key })}
-            >
-              {key === value.color && <Icon name="check" />}
-            </button>
-          ))}
-        </div>
+        <ColorPanel
+          value={value}
+          onPick={(color) => onChange({ ...value, color })}
+          onClose={() => setOpen(null)}
+        />
       )}
     </div>
   );
