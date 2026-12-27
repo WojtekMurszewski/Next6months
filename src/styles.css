@@ -192,11 +192,11 @@ nav button[aria-current] { color: var(--accent); font-weight: 700; }
 .pager h2 { text-align: center; }
 
 /* The arrows fill the side margins, which leaves each day 44 px on a 360 px screen. */
-.week-row { display: grid; grid-template-columns: 24px 1fr 24px; margin: 4px -16px 0; }
-.week-arrow { display: grid; place-items: center; min-width: 0; padding: 0; border: 0; border-radius: 10px; background: none; }
-.week-arrow .icon { width: 18px; height: 18px; stroke-width: 2.5; }
-.week-arrow:focus-visible { outline-offset: -3px; }
-.week-strip {
+.strip-row { display: grid; grid-template-columns: 24px 1fr 24px; margin: 4px -16px 0; }
+.strip-arrow { display: grid; place-items: center; min-width: 0; padding: 0; border: 0; border-radius: 10px; background: none; }
+.strip-arrow .icon { width: 18px; height: 18px; stroke-width: 2.5; }
+.strip-arrow:focus-visible { outline-offset: -3px; }
+.strip {
   min-width: 0;
   overflow: auto hidden;
   scroll-snap-type: x mandatory;
@@ -204,9 +204,27 @@ nav button[aria-current] { color: var(--accent); font-weight: 700; }
   scrollbar-width: none;
   user-select: none;
 }
-.week-strip::-webkit-scrollbar { display: none; }
-.week-strip:focus-visible, .week-strip button:focus-visible { outline-offset: -3px; }
-.week-track { display: flex; }
+.strip::-webkit-scrollbar { display: none; }
+.strip:focus-visible, .strip button:focus-visible { outline-offset: -3px; }
+.strip-track { display: flex; }
+.strip-arrow:disabled { opacity: 0.3; }
+/* The chosen year in the middle, its neighbours dimmed. */
+.year {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: calc(100% / 3);
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: color-mix(in srgb, var(--on-fill) 62%, transparent);
+}
+.year:not(:disabled) { scroll-snap-align: center; scroll-snap-stop: always; }
+.year:disabled { color: color-mix(in srgb, var(--on-fill) 32%, transparent); }
+.year span { padding: 6px 18px; border-radius: 14px; font: 400 1rem/1.5 Sora, system-ui, sans-serif; font-variant-numeric: tabular-nums; transition: background-color 0.15s, color 0.15s; }
+.year[aria-current='date'] span { background: var(--today); }
+.year[aria-pressed='true'] span { background: var(--on-fill); color: var(--fill); }
 .week-page {
   display: grid;
   flex: none;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  availableYears, clampYearTarget, entryDateRange, isCompleted, isValidEntryDate, newEntry, removeEntry, saveEntry,
+  clampYearTarget, entryDateRange, isCompleted, isValidEntryDate, newEntry, removeEntry, saveEntry, yearRange,
 } from './yearly';
 import type { YearGoal } from './types';
 
@@ -63,8 +63,9 @@ describe('target and years', () => {
     expect(clampYearTarget(NaN)).toBe(1);
     expect(clampYearTarget(2, 5)).toBe(5);
   });
-  it('offers 2026 and 2027, the current year and years with goals', () => {
-    expect(availableYears([], today)).toEqual([2026, 2027]);
-    expect(availableYears([goal({ year: 2029 })], '2028-01-01')).toEqual([2026, 2027, 2028, 2029]);
+  it('opens years from the first one with goals to 5 ahead', () => {
+    expect(yearRange([], today)).toEqual({ min: 2026, max: 2031 });
+    expect(yearRange([], '2030-01-01')).toEqual({ min: 2030, max: 2035 });
+    expect(yearRange([goal({ year: 2026 }), goal({ year: 2028 })], '2030-01-01')).toEqual({ min: 2026, max: 2035 });
   });
 });

@@ -19,7 +19,7 @@ Interfejs po polsku. Ze mną rozmawiaj po polsku; kod i nazwy w kodzie po angiel
 - Najpierw telefon (szerokość 360–430 px, Android). Na szerszym ekranie wyśrodkowana kolumna.
 - Dolny pasek: Rok, Dziś, Tydzień, Podsumowanie. Start zawsze na "Dziś".
 - Prawy górny róg: ikona ustawień (zębatka).
-- Nagłówek ekranu to jeden blok w kolorze aplikacji; na „Dziś” i „Tydzień” razem z paskiem dni. Na środku nazwa aplikacji czcionką Righteous (plik w projekcie), po lewej płomyk z serią dni, po prawej zębatka. Nazwę ekranu pokazuje tylko dolny pasek.
+- Nagłówek ekranu to jeden blok w kolorze aplikacji; na „Dziś” i „Tydzień” razem z paskiem dni, na „Rok” z paskiem lat. Na środku nazwa aplikacji czcionką Righteous (plik w projekcie), po lewej płomyk z serią dni, po prawej zębatka. Nazwę ekranu pokazuje tylko dolny pasek.
 - Cele dotykowe min. 44 px.
 - Inspiracje: pasek dni z ptaszkami jak w Fitatu, siatka kratek jak w Strive. Nie kopiuj ich logo ani grafik.
 
@@ -60,7 +60,7 @@ Interfejs po polsku. Ze mną rozmawiaj po polsku; kod i nazwy w kodzie po angiel
 - Tydzień od poniedziałku. Na górze taki sam przesuwany pasek dni; tu przesunięcie zmienia cały tydzień. Przyszły tydzień pokazuje cele bez możliwości odznaczania.
 
 ### Rok
-- Cele na rok kalendarzowy, wybór roku (start: 2026 i 2027).
+- Cele na rok kalendarzowy, wybór roku w nagłówku, paskiem jak w kalendarzu: wybrany rok na środku, sąsiednie przyciemnione; zmiana przesunięciem, dotknięciem roku albo strzałką. Start zawsze na bieżącym roku, wstecz do pierwszego roku z celami, do przodu 5 lat.
 - Cel ma liczbę powtórzeń 1–100 (np. "Wejść na Rysy" = 1, "Przeczytać 6 książek" = 6).
 - Każde odznaczenie ma datę (domyślnie dziś, edytowalna) i nieobowiązkową notatkę (np. tytuł książki). Odznaczenie otwiera okno z datą i notatką; zapisuje dopiero „Odznacz”. W edycji celu jest lista odznaczeń z datami i notatkami, dotknięcie pozwala zmienić lub usunąć.
 - Do ok. 12 powtórzeń osobne pola, powyżej licznik z plusem i minusem. Zawsze pasek postępu.

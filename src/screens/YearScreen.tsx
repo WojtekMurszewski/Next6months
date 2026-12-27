@@ -5,18 +5,19 @@ import { reorder } from '../logic/order';
 import type { DateStr, YearGoal, YearGoalEntry } from '../logic/types';
 import { progress } from '../logic/weekly';
 import {
-  MAX_BOXES, MAX_YEAR_TARGET, availableYears, clampYearTarget, entryDateRange, isCompleted, isValidEntryDate,
-  newEntry, removeEntry, saveEntry,
+  MAX_BOXES, MAX_YEAR_TARGET, clampYearTarget, entryDateRange, isCompleted, isValidEntryDate,
+  newEntry, removeEntry, saveEntry, yearRange,
 } from '../logic/yearly';
 import { AppearancePicker, ItemIcon } from '../ui/AppearancePicker';
 import { appearanceOf, tint } from '../ui/appearance';
 import {
-  AddButton, ConfirmButton, GestureHint, EditorScreen, FormDialog, Icon, IconButton, NameField, NumberField, ProgressBar, editOnClick,
+  AddButton, ConfirmButton, GestureHint, EditorScreen, FormDialog, Icon, IconButton, InHeader, NameField, NumberField, ProgressBar, editOnClick,
 } from '../ui/components';
 import { closeDialog } from '../ui/closeDialog';
 import { longDate, shortDate } from '../ui/format';
 import { useStore } from '../ui/hooks';
 import { SortableItem, SortableList } from '../ui/Sortable';
+import { YearStrip } from '../ui/YearStrip';
 
 export function YearScreen({ today }: { today: DateStr }) {
   const { store, data } = useStore();
@@ -24,6 +25,8 @@ export function YearScreen({ today }: { today: DateStr }) {
   const [editing, setEditing] = useState<YearGoal | 'new' | null>(null);
   const [openEntry, setOpenEntry] = useState<{ goal: YearGoal; entry: YearGoalEntry } | null>(null);
 
+  // Fixed while the screen is open, so that deleting goals does not move the strip.
+  const [{ min, max }] = useState(() => yearRange(data.yearGoals, today));
   const goals = data.yearGoals.filter((g) => g.year === year);
   const active = goals.filter((g) => !isCompleted(g));
   const completed = goals.filter(isCompleted);
@@ -74,13 +77,9 @@ export function YearScreen({ today }: { today: DateStr }) {
 
   return (
     <>
-      <div className="segments" role="group" aria-label="Rok">
-        {availableYears(data.yearGoals, today).map((y) => (
-          <button key={y} type="button" aria-pressed={y === year} onClick={() => setYear(y)}>
-            {y}
-          </button>
-        ))}
-      </div>
+      <InHeader>
+        <YearStrip current={yearOf(today)} min={min} max={max} onChange={setYear} />
+      </InHeader>
       {!started && <p className="hint">Cele można już dodawać. Odznaczanie ruszy 1 stycznia {year}.</p>}
       {goals.length === 0 && <p className="empty">Nie ma jeszcze celów na {year} rok.</p>}
       <SortableList

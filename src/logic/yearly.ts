@@ -4,7 +4,8 @@ import type { DateStr, YearGoal, YearGoalEntry } from './types';
 export const MAX_YEAR_TARGET = 100;
 /** Up to this many repetitions are shown as separate boxes. */
 export const MAX_BOXES = 12;
-const FIRST_YEARS = [2026, 2027];
+/** How far ahead goals can be planned. */
+const YEARS_AHEAD = 5;
 
 /** Any date within the goal's year, but not later than today. */
 export function isValidEntryDate(date: string, year: number, today: DateStr): boolean {
@@ -54,10 +55,11 @@ export function clampYearTarget(target: number, entryCount = 0): number {
   return Math.min(MAX_YEAR_TARGET, Math.max(1, entryCount, whole));
 }
 
-export function availableYears(goals: YearGoal[], today: DateStr): number[] {
-  return [...new Set([...FIRST_YEARS, yearOf(today), ...goals.map((g) => g.year)])].sort(
-    (a, b) => a - b,
-  );
+/** Years that can be opened: from the first one with goals to a few years ahead. */
+export function yearRange(goals: YearGoal[], today: DateStr): { min: number; max: number } {
+  const current = yearOf(today);
+  const years = goals.map((g) => g.year);
+  return { min: Math.min(current, ...years), max: Math.max(current + YEARS_AHEAD, ...years) };
 }
 
 function sortEntries(entries: YearGoal['entries']) {
