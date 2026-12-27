@@ -1,11 +1,13 @@
 import { useState } from 'react';
+import { datesWithTicks } from '../data/memory';
 import { newId } from '../data/store';
-import { isEditable, weekStartOf, weekdayOf } from '../logic/dates';
+import { addDays, isEditable, weekStartOf, weekdayOf } from '../logic/dates';
 import {
-  archiveHabit, changeSchedule, createHabit, dayStatus, isDone, plannedHabits, toggleHabit,
+  archiveHabit, changeSchedule, changeStart, createHabit, dayStatus, isDone, plannedHabits, toggleHabit,
   type DayStatus,
 } from '../logic/habits';
 import { reorder } from '../logic/order';
+import { changeEnd } from '../logic/period';
 import type { DateStr, Habit } from '../logic/types';
 import { AppearancePicker, IconTile } from '../ui/AppearancePicker';
 import { appearanceOf, tint } from '../ui/appearance';
@@ -15,6 +17,7 @@ import {
 import { WEEKDAYS, WEEKDAYS_LONG, dayNumber, dayTitle, longDate } from '../ui/format';
 import { useStore } from '../ui/hooks';
 import { NoteField } from '../ui/NoteField';
+import { PeriodFields, periodOf } from '../ui/PeriodFields';
 import { SortableItem, SortableList } from '../ui/Sortable';
 import { WeekStrip } from '../ui/WeekStrip';
 import { useOldDayGuard } from '../ui/useOldDayGuard';
@@ -191,14 +194,21 @@ function HabitDialog(props: { habit: Habit | null; today: DateStr; onClose: () =
   const [name, setName] = useState(habit?.name ?? '');
   const [days, setDays] = useState(initialDays);
   const [look, setLook] = useState(() => appearanceOf(habit, 'habit'));
+  const [saved] = useState(() => periodOf(habit, today));
+  const [period, setPeriod] = useState(saved);
+  const tickDates = habit ? datesWithTicks(data.days, 'habits', habit.id) : [];
   const doneToday = habit !== null && isDone(data.days, habit.id, today);
+
+  const archiveDate = doneToday ? addDays(today, 1) : today;
 
   const save = () => {
     const trimmed = name.trim();
-    if (!habit) return store.saveHabit({ ...createHabit(newId(), trimmed, days, today), ...look });
+    if (!habit) return store.saveHabit(changeEnd({ ...createHabit(newId(), trimmed, days, period.start), ...look }, period.end));
     const renamed = { ...habit, ...look, name: trimmed };
     const sameDays = days.join() === initialDays.join();
-    store.saveHabit(sameDays ? renamed : changeSchedule(renamed, days, today, doneToday));
+    const scheduled = sameDays ? renamed : changeSchedule(renamed, days, today, doneToday);
+    const started = period.start === saved.start ? scheduled : changeStart(scheduled, period.start);
+    store.saveHabit(period.end === saved.end ? started : changeEnd(started, period.end));
   };
 
   return (
@@ -233,17 +243,19 @@ function HabitDialog(props: { habit: Habit | null; today: DateStr; onClose: () =
         </button>
       </fieldset>
       {habit && <p className="hint">Zmiana dni działa od {doneToday && !days.includes(weekdayOf(today)) ? 'jutra' : 'dziś'}. Historia zostaje bez zmian.</p>}
+      <PeriodFields value={period} saved={saved} tickDates={tickDates} today={today} onChange={setPeriod} />
       {habit && (
         <div className="dialog-extra">
-          {habit.archivedFrom ? (
+          {habit.archivedFrom && habit.archivedFrom <= archiveDate ? (
             <p className="hint">
-              {habit.archivedFrom > today ? 'Od jutra w archiwum.' : `W archiwum od ${longDate(habit.archivedFrom)}.`}
+              {habit.archivedFrom > today ? 'Od jutra w archiwum.' : `W archiwum od ${longDate(habit.archivedFrom)}.`}{' '}
+              Wróci na listę, gdy ustawisz „Do kiedy” na „Bez końca”.
             </p>
           ) : (
             <ConfirmButton
               label="Archiwizuj"
               confirmLabel="Tak, archiwizuj"
-              hint={`Nawyk zniknie od ${doneToday ? 'jutra' : 'dziś'}. Dotychczasowa historia zostanie. W aplikacji nie da się go przywrócić.`}
+              hint={`Nawyk zniknie od ${doneToday ? 'jutra' : 'dziś'}. Dotychczasowa historia zostanie. Żeby go przywrócić, otwórz go w dniu, w którym był na liście.`}
               onConfirm={() => store.saveHabit(archiveHabit(habit, today, doneToday))}
             />
           )}

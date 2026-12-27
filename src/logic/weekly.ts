@@ -42,9 +42,9 @@ export function createWeeklyGoal(
   id: string,
   name: string,
   target: number,
-  today: DateStr,
+  start: DateStr,
 ): WeeklyGoal {
-  return { id, name, targets: [{ from: weekStartOf(today), target }], activeFrom: today };
+  return { id, name, targets: [{ from: weekStartOf(start), target }], activeFrom: start };
 }
 
 /** Applies to the whole current week and later ones. */

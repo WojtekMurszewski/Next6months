@@ -1,7 +1,9 @@
 import { useState } from 'react';
+import { datesWithTicks } from '../data/memory';
 import { newId } from '../data/store';
 import { addDays, isEditable, weekStartOf, weekdayOf } from '../logic/dates';
 import { reorder } from '../logic/order';
+import { changeEnd } from '../logic/period';
 import type { DateStr, WeeklyGoal } from '../logic/types';
 import {
   archiveWeeklyGoal, changeTarget, changeTicks, createWeeklyGoal, isActiveInWeek, progress, targetInWeek,
@@ -14,6 +16,7 @@ import {
 } from '../ui/components';
 import { WEEKDAYS, dayNumber, dayTitle, longDate, percent } from '../ui/format';
 import { useStore } from '../ui/hooks';
+import { PeriodFields, periodOf } from '../ui/PeriodFields';
 import { SortableItem, SortableList } from '../ui/Sortable';
 import { WeekStrip } from '../ui/WeekStrip';
 import { useOldDayGuard } from '../ui/useOldDayGuard';
@@ -184,12 +187,21 @@ function WeeklyGoalDialog(props: { goal: WeeklyGoal | null; today: DateStr; onCl
   const [target, setTarget] = useState(initialTarget);
   const [look, setLook] = useState(() => appearanceOf(goal, 'weekly'));
   const hasTicks = goal !== null && ticksInWeek(data.days, goal.id, thisWeek).length > 0;
+  const [saved] = useState(() => periodOf(goal, today, true));
+  const [period, setPeriod] = useState(saved);
+  const tickDates = goal ? datesWithTicks(data.days, 'weekly', goal.id) : [];
+  const archiveDate = hasTicks ? addDays(thisWeek, 7) : thisWeek;
 
   const save = () => {
     const trimmed = name.trim();
-    if (!goal) return store.saveWeeklyGoal({ ...createWeeklyGoal(newId(), trimmed, target, today), ...look });
+    if (!goal) {
+      const created = createWeeklyGoal(newId(), trimmed, target, period.start);
+      return store.saveWeeklyGoal(changeEnd({ ...created, ...look }, period.end));
+    }
     const renamed = { ...goal, ...look, name: trimmed };
-    store.saveWeeklyGoal(target === initialTarget ? renamed : changeTarget(renamed, target, today));
+    const targeted = target === initialTarget ? renamed : changeTarget(renamed, target, today);
+    const started = period.start === saved.start ? targeted : { ...targeted, activeFrom: period.start };
+    store.saveWeeklyGoal(period.end === saved.end ? started : changeEnd(started, period.end));
   };
 
   return (
@@ -204,19 +216,21 @@ function WeeklyGoalDialog(props: { goal: WeeklyGoal | null; today: DateStr; onCl
       <AppearancePicker value={look} onChange={setLook} />
       <NumberField label="Ile razy w tygodniu" value={target} min={1} max={MAX_WEEKLY_TARGET} onChange={setTarget} />
       {goal && <p className="hint">Nowa liczba obowiązuje od tego tygodnia. Wcześniejsze zostają bez zmian.</p>}
+      <PeriodFields value={period} saved={saved} tickDates={tickDates} today={today} weekly onChange={setPeriod} />
       {goal && (
         <div className="dialog-extra">
-          {goal.archivedFrom ? (
+          {goal.archivedFrom && goal.archivedFrom <= archiveDate ? (
             <p className="hint">
               {goal.archivedFrom > thisWeek
                 ? 'Od następnego tygodnia w archiwum.'
-                : `W archiwum od ${longDate(goal.archivedFrom)}.`}
+                : `W archiwum od ${longDate(goal.archivedFrom)}.`}{' '}
+              Wróci na listę, gdy ustawisz „Do kiedy” na „Bez końca”.
             </p>
           ) : (
             <ConfirmButton
               label="Archiwizuj"
               confirmLabel="Tak, archiwizuj"
-              hint={`Cel zniknie od ${hasTicks ? 'następnego' : 'tego'} tygodnia. Dotychczasowa historia zostanie. W aplikacji nie da się go przywrócić.`}
+              hint={`Cel zniknie od ${hasTicks ? 'następnego' : 'tego'} tygodnia. Dotychczasowa historia zostanie. Żeby go przywrócić, otwórz go w tygodniu, w którym był na liście.`}
               onConfirm={() => store.saveWeeklyGoal(archiveWeeklyGoal(goal, today, data.days))}
             />
           )}

@@ -20,9 +20,16 @@ export const shortDate = (date: DateStr) => `${dayNumber(date)}.${date.slice(5, 
 export const longDate = (date: DateStr) =>
   format(date, { day: 'numeric', month: 'long', year: 'numeric' });
 
+/** "24 gru 2026" */
+export const mediumDate = (date: DateStr) =>
+  format(date, { day: 'numeric', month: 'short', year: 'numeric' });
+
 /** "Czwartek, 24 grudnia" */
 export const dayTitle = (date: DateStr) =>
   capitalize(format(date, { weekday: 'long', day: 'numeric', month: 'long' }));
+
+/** "Grudzień" */
+export const monthName = (month: MonthStr) => capitalize(format(`${month}-01`, { month: 'long' }));
 
 /** "Grudzień 2026" */
 export const monthTitle = (month: MonthStr) =>

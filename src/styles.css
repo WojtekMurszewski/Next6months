@@ -534,7 +534,8 @@ dialog {
   background: var(--bg);
 }
 /* Choosing a colour: a sheet over the lower part of the screen. */
-.color-panel {
+/* Slides up from the bottom, within reach of the thumb. */
+.sheet {
   width: 100%;
   max-width: 480px;
   max-height: calc(100dvh - 24px);
@@ -645,6 +646,39 @@ dialog {
   background: var(--hue);
   box-shadow: 0 0 0 1px rgb(0 0 0 / 0.5), 0 2px 8px rgb(0 0 0 / 0.4);
 }
+.date-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.date-button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 12px;
+  border: 1px solid var(--control);
+  border-radius: 12px;
+  background: var(--surface);
+  text-align: left;
+  white-space: nowrap;
+}
+.date-button .icon { width: 20px; height: 20px; color: var(--accent); }
+.date-panel { padding: 16px 16px calc(16px + env(safe-area-inset-bottom)); }
+.date-panel .hint { margin: 0 0 12px; }
+.date-label { color: var(--muted); font-size: 0.875rem; text-align: center; }
+.date-head { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; margin-bottom: 8px; }
+.date-head .icon-button { color: var(--text); }
+.date-title { display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 44px; padding: 0; border: 0; border-radius: 12px; background: none; font-size: 1.1rem; font-weight: 700; }
+.date-title .icon { width: 16px; height: 16px; stroke-width: 2.5; transform: rotate(90deg); transition: transform 0.2s; }
+.date-title[aria-expanded='true'] .icon { transform: rotate(-90deg); }
+/* Always as tall as the longest month, so that the arrows do not move under the finger. */
+.date-grid { display: grid; grid-template-columns: repeat(7, 1fr); align-content: start; gap: 2px 0; height: 306px; text-align: center; }
+.date-grid .day-name { padding: 4px 0; color: var(--muted); }
+.date-grid button { min-height: 44px; padding: 0; border: 0; border-radius: 14px; background: none; font-variant-numeric: tabular-nums; }
+.date-grid button:disabled { opacity: 0.3; }
+.date-grid [aria-current='date'] { background: color-mix(in srgb, var(--accent) 18%, var(--bg)); }
+.date-grid [aria-pressed='true'] { background: var(--fill); color: var(--on-fill); box-shadow: inset 0 0 0 1.5px var(--edge); }
+.date-grid.is-months { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.date-grid.is-months button { min-height: 60px; background: var(--surface); }
+.date-grid.is-months [aria-pressed='true'] { background: var(--fill); }
 .hex-field { display: grid; grid-template-columns: auto 130px 1fr; align-items: center; gap: 12px; }
 .hex-field span { color: var(--muted); font-size: 0.875rem; }
 .hex-field input { font-variant-numeric: tabular-nums; }
@@ -724,8 +758,8 @@ dialog:focus { outline: none; }
 @keyframes tick-in { from { transform: scale(0.4); } 60% { transform: scale(1.15); } }
 dialog { animation: pop-in 0.18s ease-out; }
 dialog[data-closing] { animation: pop-out 0.14s ease-in forwards; pointer-events: none; }
-.editor, .color-panel { animation: sheet-in 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
-.editor[data-closing], .color-panel[data-closing] { animation: sheet-out 0.22s cubic-bezier(0.5, 0, 0.8, 0.4) forwards; }
+.editor, .sheet { animation: sheet-in 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.editor[data-closing], .sheet[data-closing] { animation: sheet-out 0.22s cubic-bezier(0.5, 0, 0.8, 0.4) forwards; }
 dialog::backdrop { animation: fade-in 0.2s; }
 dialog[data-closing]::backdrop { animation: fade-out 0.2s forwards; }
 .screen { animation: rise-in 0.2s ease-out; }
@@ -737,7 +771,7 @@ dialog[data-closing]::backdrop { animation: fade-out 0.2s forwards; }
 
 @media (prefers-reduced-motion: reduce) {
   dialog, dialog::backdrop, .screen, .icon-picker, .confirm p, .hex-reveal, .tick .icon { animation: none !important; }
-  .progress span, button.tile, .app-name, .streak, .week-month { transition: none; }
+  .progress span, button.tile, .date-title .icon, .app-name, .streak, .week-month { transition: none; }
   .sortable { transition: none !important; }
   .is-movable:active { transform: none; }
   .is-lifted { animation: none; transition: none; transform: none; }

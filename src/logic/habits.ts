@@ -31,8 +31,18 @@ export function dayStatus(habits: Habit[], days: Days, date: DateStr): DayStatus
   return done === planned.length ? 'all' : 'partial';
 }
 
-export function createHabit(id: string, name: string, days: number[], today: DateStr): Habit {
-  return { id, name, schedule: [{ from: today, days }], activeFrom: today };
+export function createHabit(id: string, name: string, days: number[], start: DateStr): Habit {
+  return { id, name, schedule: [{ from: start, days }], activeFrom: start };
+}
+
+/** Moves the first day. Days added at the beginning follow the oldest schedule. */
+export function changeStart(habit: Habit, start: DateStr): Habit {
+  const first = habit.schedule.filter((s) => s.from <= start).at(-1) ?? habit.schedule[0]!;
+  return {
+    ...habit,
+    activeFrom: start,
+    schedule: [{ ...first, from: start }, ...habit.schedule.filter((s) => s !== first && s.from > start)],
+  };
 }
 
 /**

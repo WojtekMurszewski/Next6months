@@ -5,7 +5,7 @@ import { reorder } from '../logic/order';
 import type { DateStr, YearGoal, YearGoalEntry } from '../logic/types';
 import { progress } from '../logic/weekly';
 import {
-  MAX_BOXES, MAX_YEAR_TARGET, clampYearTarget, entryDateRange, isCompleted, isValidEntryDate,
+  MAX_BOXES, MAX_YEAR_TARGET, clampYearTarget, entryDateRange, isCompleted,
   newEntry, removeEntry, saveEntry, yearRange,
 } from '../logic/yearly';
 import { AppearancePicker, ItemIcon } from '../ui/AppearancePicker';
@@ -15,6 +15,7 @@ import {
 } from '../ui/components';
 import { closeDialog } from '../ui/closeDialog';
 import { longDate, shortDate } from '../ui/format';
+import { DateField } from '../ui/DateField';
 import { useStore } from '../ui/hooks';
 import { SortableItem, SortableList } from '../ui/Sortable';
 import { YearStrip } from '../ui/YearStrip';
@@ -215,13 +216,11 @@ function EntryDialog(props: { goal: YearGoal; entry: YearGoalEntry; today: DateS
   const [date, setDate] = useState(entry.date);
   const [note, setNote] = useState(entry.note ?? '');
   const range = entryDateRange(goal.year, today);
-  const valid = isValidEntryDate(date, goal.year, today);
   return (
     <FormDialog
       title={goal.title}
       onClose={props.onClose}
       onSubmit={() => store.saveYearGoal(saveEntry(goal, { id: entry.id, date, note }, today))}
-      canSubmit={valid}
       submitLabel={isNew ? 'Odznacz' : 'Zapisz'}
       footer={!isNew && (
         <button
@@ -236,11 +235,9 @@ function EntryDialog(props: { goal: YearGoal; entry: YearGoalEntry; today: DateS
         </button>
       )}
     >
-      <label className="field">
-        <span>Data</span>
-        <input type="date" value={date} min={range?.min} max={range?.max} onChange={(e) => setDate(e.target.value)} />
-      </label>
-      {!valid && <p className="error">Wybierz dzień z {goal.year} roku, nie późniejszy niż dziś.</p>}
+      {range && (
+        <DateField label="Data" value={date} min={range.min} max={range.max} onChange={(d) => d && setDate(d)} />
+      )}
       <label className="field">
         <span>Notatka (nieobowiązkowa)</span>
         <textarea rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />

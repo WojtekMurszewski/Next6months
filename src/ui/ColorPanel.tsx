@@ -120,7 +120,7 @@ export function ColorPanel(props: {
     <dialog
       ref={ref}
       tabIndex={-1}
-      className="color-panel"
+      className="sheet color-panel"
       aria-label={title}
       onClose={props.onClose}
       onCancel={(e) => {

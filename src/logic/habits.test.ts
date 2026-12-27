@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  archiveHabit, changeSchedule, createHabit, dayStatus, isPlannedOn, setNote, toggleHabit,
+  archiveHabit, changeSchedule, changeStart, createHabit, dayStatus, isPlannedOn, setNote, toggleHabit,
 } from './habits';
 import type { Day, Habit } from './types';
 
@@ -69,5 +69,20 @@ describe('editing a day', () => {
     expect(setNote(undefined, 'x', '2026-12-21', today).note).toBe('x');
     expect(setNote(undefined, 'x', '2026-11-01', today).note).toBe('x');
     expect(setNote(undefined, 'x', '2026-12-25', today).note).toBe('');
+  });
+});
+
+describe('first day', () => {
+  it('can be moved back, following the oldest schedule', () => {
+    const h = changeStart(changeSchedule(old('a', [0]), EVERY_DAY, today, false), '2026-11-02');
+    expect(isPlannedOn(h, '2026-11-01')).toBe(false);
+    expect(isPlannedOn(h, '2026-11-02')).toBe(true); // Monday
+    expect(isPlannedOn(h, '2026-11-03')).toBe(false);
+    expect(isPlannedOn(h, today)).toBe(true);
+  });
+  it('can be moved forward past a schedule change', () => {
+    const h = changeStart(changeSchedule(old('a', [0]), EVERY_DAY, '2026-12-10', false), '2026-12-15');
+    expect(h.schedule).toEqual([{ from: '2026-12-15', days: EVERY_DAY }]);
+    expect(isPlannedOn(h, '2026-12-14')).toBe(false);
   });
 });

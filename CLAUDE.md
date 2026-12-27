@@ -38,6 +38,9 @@ Interfejs po polsku. Ze mną rozmawiaj po polsku; kod i nazwy w kodzie po angiel
 - Tworzenie i edycja na całym ekranie: × w lewym górnym rogu (wyjście bez zapisu), na środku „Utwórz” albo „Edytuj”, potem nazwa, przyciski ikony i koloru obok siebie, dalej reszta pól. Dni tygodnia w jednej linii.
 - Wartości domyślne są zawsze ustawione; starsze wpisy bez ikony lub koloru też je dostają.
 
+### Wybór daty
+- Własny panel wysuwany od dołu zamiast systemowego: miesiąc ze strzałkami, dotknięcie tytułu otwiera wybór miesiąca i roku, dotknięcie dnia wybiera i zamyka. Niedostępne dni są wyszarzone. Używaj go wszędzie, gdzie wybiera się datę.
+
 ### Wybór koloru
 - Panel od góry: „X” (anuluj) i „✓” (zatwierdź), duży podgląd ikony na wybranym kolorze, paleta z polem „+” na własny kolor, kwadrat nasycenia i jasności, suwak odcienia. Pole HEX pojawia się dopiero po „+”, przy dodawaniu koloru. Bez kłódek i płatnych opcji. Ma działać wygodnie palcem.
 - Paleta: domyślnie 9 kolorów (w tym drugi, mocniejszy czerwony), od 1 do 14.
@@ -50,11 +53,12 @@ Interfejs po polsku. Ze mną rozmawiaj po polsku; kod i nazwy w kodzie po angiel
 ### Dziś
 - Pasek tygodnia (pn–nd) przesuwa się palcem między tygodniami, także w przyszłość, albo małymi strzałkami po bokach; bez przycisku powrotu. Dni tygodnia wielkimi literami (PN, WT…) czcionką Sora (plik w projekcie), bez pogrubień. Dzisiejszy dzień ma jaśniejsze tło, wybrany dzień odwrócone kolory. Miesiąc („Grudzień 2026”) pojawia się tylko podczas przesuwania, płynnie w miejscu nazwy aplikacji i serii, i znika pół sekundy po zatrzymaniu. Samo przesuwanie nie zmienia wybranego dnia. Przyszły dzień pokazuje plan bez możliwości odznaczania.
 - Znaczenie kółek: ptaszek = wszystkie zaplanowane nawyki, obwódka = część, puste = nic.
-- Nawyki: codziennie lub w wybrane dni tygodnia. Dodawanie, edycja, archiwizacja.
+- Nawyki: codziennie lub w wybrane dni tygodnia. Dodawanie, edycja, archiwizacja. Pole „Od kiedy” (domyślnie dziś) pozwala zacząć nawyk wstecz, także w edycji; nie w przyszłości i nie później niż pierwsze odznaczenie. Pole „Do kiedy” (domyślnie „Bez końca”) to ostatni dzień nawyku, także w przyszłości, nie wcześniej niż ostatnie odznaczenie; zapisuje się jako archivedFrom, więc „Bez końca” przywraca też zarchiwizowany nawyk. Wcześniejsze dni bez odznaczenia liczą się jako niezrobione, o czym mówi ostrzeżenie.
 - Na dole notatka do wybranego dnia.
 
 ### Tydzień
 - Cele "X razy w tygodniu" (np. siłownia 4, bieganie 3), X pól do odznaczenia.
+- Cele tygodniowe też mają „Od kiedy” i „Do kiedy”, na tych samych zasadach co nawyki, ale zawsze całymi tygodniami: wybrany dzień oznacza jego poniedziałek albo niedzielę.
 - Można odznaczyć kilka razy, także tego samego dnia. Każde odznaczenie ma datę.
 - Pasek postępu przy każdym celu i jeden dla całego tygodnia. Nadwyżka nie podnosi postępu ponad 100%.
 - Tydzień od poniedziałku. Na górze taki sam przesuwany pasek dni; tu przesunięcie zmienia cały tydzień. Przyszły tydzień pokazuje cele bez możliwości odznaczania.
