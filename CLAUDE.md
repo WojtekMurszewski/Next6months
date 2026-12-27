@@ -18,7 +18,7 @@ Interfejs po polsku. Ze mną rozmawiaj po polsku; kod i nazwy w kodzie po angiel
 ## Wygląd
 - Najpierw telefon (szerokość 360–430 px, Android). Na szerszym ekranie wyśrodkowana kolumna.
 - Dolny pasek: Rok, Dziś, Tydzień, Podsumowanie. Start zawsze na "Dziś".
-- Przesunięcie palcem w bok po treści ekranu przechodzi do sąsiedniej zakładki; ekran idzie za palcem, a za krótki ruch go cofa. Nagłówek ma własne przesuwanie (tygodnie, lata), a przytrzymanie zadania nadal zmienia kolejność.
+- Przesunięcie palcem w bok po treści ekranu przechodzi do sąsiedniej zakładki; cały ekran z nagłówkiem idzie za palcem, obok od razu widać sąsiedni, a za krótki ruch go cofa. Nagłówek ma własne przesuwanie (tygodnie, lata), a przytrzymanie zadania nadal zmienia kolejność.
 - Prawy górny róg: ikona ustawień (zębatka).
 - Nagłówek ekranu to jeden blok w kolorze aplikacji; na „Dziś” i „Tydzień” razem z paskiem dni, na „Rok” z paskiem lat. Na środku nazwa aplikacji czcionką Righteous (plik w projekcie), po lewej płomyk z serią dni, po prawej zębatka. Nazwę ekranu pokazuje tylko dolny pasek.
 - Cele dotykowe min. 44 px.

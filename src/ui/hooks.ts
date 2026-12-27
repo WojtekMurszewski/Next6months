@@ -1,17 +1,19 @@
-import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import type { DataStore } from '../data/store';
 import { toDateStr } from '../logic/dates';
 import { sortByOrder } from '../logic/order';
-import type { DateStr } from '../logic/types';
+import type { AppData, DateStr } from '../logic/types';
 import { accentShades } from './appearance';
 
 export const StoreContext = createContext<DataStore | null>(null);
+/** The store's current data; a page that is not visible gets it a moment later. */
+export const DataContext = createContext<AppData | null>(null);
 
 /** The store and its data, with every list in the order chosen by the user. */
 export function useStore() {
   const store = useContext(StoreContext);
-  if (!store) throw new Error('StoreContext is missing');
-  const raw = useSyncExternalStore(store.subscribe, store.getData);
+  const raw = useContext(DataContext);
+  if (!store || !raw) throw new Error('StoreContext or DataContext is missing');
   const data = useMemo(
     () => ({
       ...raw,

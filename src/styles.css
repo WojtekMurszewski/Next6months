@@ -70,11 +70,36 @@ body {
   max-width: 480px;
   min-height: 100dvh;
   margin: 0 auto;
-  /* Sideways moves change the screen, see useScreenSwipe(); the one leaving must not widen the page. */
+  /* Sideways moves change the screen, see usePageSwipe(); the one leaving must not widen the page. */
   overflow-x: clip;
   touch-action: pan-y pinch-zoom;
   padding: env(safe-area-inset-top) 16px calc(88px + env(safe-area-inset-bottom));
 }
+/*
+ * Neighbours of the current page: drawn from their top, just outside of the column, and cut off
+ * by it. Their size and padding equal those of the current page, so nothing moves at the switch.
+ */
+.page:not(.is-current) {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  overflow: hidden;
+  contain: strict;
+}
+.page:not(.is-current) > .page-body {
+  min-height: 100%;
+  padding: env(safe-area-inset-top) 16px 0;
+  will-change: transform;
+}
+.is-before > .page-body { transform: translateX(-100%); }
+.is-after > .page-body { transform: translateX(100%); }
+/* Not next to the current one: keeps its layout, but is not painted. */
+.page.is-far { visibility: hidden; }
+.is-swiping > .is-current > .page-body { will-change: transform; }
+
 h1, h2, h3, p, ul, fieldset { margin: 0; padding: 0; }
 h1 { font-size: 1.75rem; line-height: 1.2; letter-spacing: -0.02em; }
 h2 { font-size: 1.1rem; }
@@ -754,7 +779,6 @@ dialog:focus { outline: none; }
 @keyframes fade-in { from { opacity: 0; } }
 @keyframes fade-out { to { opacity: 0; } }
 @keyframes rise-in { from { opacity: 0; transform: translateY(8px); } }
-@keyframes slide-in { from { opacity: 0; transform: translateX(var(--from)); } }
 @keyframes pop-in { from { opacity: 0; transform: scale(0.95); } }
 @keyframes pop-out { to { opacity: 0; transform: scale(0.97); } }
 @keyframes sheet-in { from { opacity: 0.4; transform: translateY(100%); } }
@@ -767,9 +791,7 @@ dialog[data-closing] { animation: pop-out 0.14s ease-in forwards; pointer-events
 .editor[data-closing], .sheet[data-closing] { animation: sheet-out 0.22s cubic-bezier(0.5, 0, 0.8, 0.4) forwards; }
 dialog::backdrop { animation: fade-in 0.2s; }
 dialog[data-closing]::backdrop { animation: fade-out 0.2s forwards; }
-.screen { animation: rise-in 0.2s ease-out; }
-.screen.from-right { --from: 60%; animation: slide-in 0.2s ease-out; }
-.screen.from-left { --from: -60%; animation: slide-in 0.2s ease-out; }
+.by-tap > .is-current .screen { animation: rise-in 0.2s ease-out; }
 .icon-picker, .confirm p { animation: rise-in 0.18s ease-out; }
 .hex-reveal { display: grid; grid-template-rows: 1fr; animation: grow-in 0.25s ease-out; }
 .hex-reveal > * { min-height: 0; overflow: clip; overflow-clip-margin: 6px; }
@@ -777,7 +799,7 @@ dialog[data-closing]::backdrop { animation: fade-out 0.2s forwards; }
 [aria-checked='true'] .tick .icon { animation: tick-in 0.22s ease-out; }
 
 @media (prefers-reduced-motion: reduce) {
-  dialog, dialog::backdrop, .screen, .icon-picker, .confirm p, .hex-reveal, .tick .icon { animation: none !important; }
+  dialog, dialog::backdrop, .by-tap > .is-current .screen, .icon-picker, .confirm p, .hex-reveal, .tick .icon { animation: none !important; }
   .progress span, button.tile, .date-title .icon, .app-name, .streak, .week-month { transition: none; }
   .sortable { transition: none !important; }
   .is-movable:active { transform: none; }
