@@ -295,7 +295,7 @@ nav button[aria-current] { color: var(--accent); font-weight: 700; }
 .hint, .empty { margin-top: 8px; color: var(--muted); font-size: 0.875rem; }
 .empty { padding: 16px 0; font-size: 1rem; }
 .error { color: var(--danger); font-size: 0.875rem; }
-section h3 { margin-top: 20px; color: var(--muted); font-size: 0.875rem; }
+section > h3 { margin-top: 20px; color: var(--muted); font-size: 0.875rem; }
 
 .list { display: grid; gap: 8px; margin-top: 12px; }
 .list:empty { display: none; }
@@ -423,6 +423,7 @@ button.tile:active { transform: scale(0.9); }
 .is-weekly .boxes { justify-content: flex-end; }
 .goal-head { display: flex; align-items: center; gap: 0; min-height: 44px; margin-left: -11px; }
 .goal-head h3 { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.goal.is-completed h3 { color: var(--muted); }
 .progress { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
 .progress span { display: block; height: 100%; border-radius: 4px; background: var(--accent); transition: width 0.25s; }
 .week-total { margin-top: 12px; }

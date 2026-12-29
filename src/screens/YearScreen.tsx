@@ -106,7 +106,7 @@ export function YearScreen({ today }: { today: DateStr }) {
             {completed.map((goal) => (
               <li
                 key={goal.id}
-                className="goal tinted"
+                className="goal is-completed tinted"
                 style={goalTint(goal)}
                 onClick={editOnClick(() => setEditing(goal))}
               >
