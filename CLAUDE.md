@@ -75,9 +75,13 @@ Interfejs po polsku. Ze mną rozmawiaj po polsku; kod i nazwy w kodzie po angiel
 - Do ok. 12 powtórzeń osobne pola, powyżej licznik z plusem i minusem. Zawsze pasek postępu.
 
 ### Podsumowanie
-- Wybór miesiąca w nagłówku, paskiem takim jak pasek lat: od pierwszego miesiąca z jakimikolwiek danymi do bieżącego. Siatka kratek dla wszystkich nawyków albo jednego.
-- Procent wykonania, obecna i najdłuższa seria, porównanie z poprzednim miesiącem, postęp celów rocznych.
-- "Pobierz raport": obraz PNG miesiąca (nazwa, kratki, statystyki, cele tygodniowe i roczne). Bez treści notatek, także tych przy celach tygodniowych i rocznych.
+- Wybór miesiąca w nagłówku, paskiem takim jak pasek lat: od pierwszego miesiąca z jakimikolwiek danymi do bieżącego. Pod nagłówkiem przełącznik „Dzień | Tydzień”, pod nim procent całego miesiąca i różnica względem poprzedniego (trwający miesiąc porównuj z tą samą liczbą pierwszych dni lub tygodni).
+- „Dzień”: każdy nawyk z procentem i kratką na każdy dzień. „Tydzień”: każdy cel tygodniowy z procentem i osobnym blokiem na każdy tydzień (daty, pola, np. „3/4”). Tydzień należy do miesiąca, w którym wypada jego czwartek.
+- Dotknięcie nawyku lub celu wysuwa od dołu panel z całym miesiącem, × w lewym górnym rogu; tylko do oglądania. Nawyk: kalendarz, procent, obecna i najdłuższa seria. Cel tygodniowy: każdy tydzień w osobnym pasku z wynikiem na końcu.
+- "Pobierz raport": obraz PNG miesiąca, kwartału albo roku, w którym leży wybrany miesiąc, z podglądem; rysowany na urządzeniu, zawsze jasny. Trwający okres ma dopisek „stan na …”.
+- W raporcie: liczba utrzymanych nawyków (dziennych i tygodniowych razem; utrzymany = co najmniej 80%), procenty, najdłuższa seria w okresie, nawyki dzienne, cele tygodniowe i cele roczne. Kratki: miesiąc i kwartał co dzień i co tydzień, rok co miesiąc.
+- Cele roczne w raporcie tylko te z odznaczeniem w danym okresie, ze stanem na jego koniec (np. 1/6), datami i notatkami; ukończone są wyróżnione i pierwsze. Pozycje i sekcje bez wyników znikają, bez pustych pól.
+- Notatki dnia i celów tygodniowych nigdy nie trafiają do raportu; notatki celów rocznych tak.
 
 ## Zasady (pokryj testami)
 - Daty jako lokalne "YYYY-MM-DD". Nie używaj toISOString() do wyznaczania dnia.
@@ -88,7 +92,7 @@ Interfejs po polsku. Ze mną rozmawiaj po polsku; kod i nazwy w kodzie po angiel
 - Zmiana lub archiwizacja celu i nawyku nie zmienia historii (pola activeFrom / archivedFrom; zmiana harmonogramu lub X obowiązuje od teraz).
 - Cele roczne, tygodniowe i nawyki można też usunąć (po potwierdzeniu). Usunięcie kasuje także ich odznaczenia w całej historii.
 - Dzień bez zaplanowanych nawyków nie przerywa serii i nie liczy się do procentu.
-- Dzisiejszy, jeszcze niedokończony dzień (coś niezaznaczone) nie przerywa serii. × liczy się jako niezrobione, tak samo jak puste pole w minionym dniu.
+- Dzisiejszy, jeszcze niedokończony dzień (coś niezaznaczone) nie przerywa serii. × liczy się jako niezrobione, tak samo jak puste pole w minionym dniu. Do procentu dzisiejszy dzień wlicza się dopiero, gdy wszystko jest zaznaczone, a bieżący tydzień dopiero po osiągnięciu celów.
 - Seria w nagłówku liczy dni z rzędu z dowolnym wpisem (odznaczony nawyk, cel tygodniowy albo notatka). Same × się nie liczą, wystarczy jeden ptaszek. Pusty dzień bez zaplanowanych nawyków jej nie przerywa. Serie w Podsumowaniu liczą dni z wykonanymi wszystkimi nawykami.
 
 ## Logowanie i tryb gościa

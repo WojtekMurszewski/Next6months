@@ -1,27 +1,23 @@
-import { useState } from 'react';
-import { addMonths, monthDays, monthOf, monthsBetween, weekdayOf } from '../logic/dates';
-import { isActiveOn, isDone, isMarked, isPlannedOn } from '../logic/habits';
-import { firstMonth } from '../logic/stats';
-import type { DateStr, Days, Habit } from '../logic/types';
+import { useState, type ReactNode } from 'react';
+import { addMonths, monthDays, monthOf, monthsBetween, weekStartOf } from '../logic/dates';
+import { isActiveOn } from '../logic/habits';
+import { weekResult, type WeekResult } from '../logic/report';
+import {
+  cellState, firstMonth, habitMonth, monthWeeks, weeklyMonth, type MonthResult,
+} from '../logic/stats';
+import type { DateStr } from '../logic/types';
+import { isActiveInWeek } from '../logic/weekly';
 import { ItemIcon } from '../ui/AppearancePicker';
-import { appearanceOf, tint } from '../ui/appearance';
-import { InHeader } from '../ui/components';
-import { WEEKDAYS, dayNumber, dayTitle, monthName, monthTitle } from '../ui/format';
+import { appearanceOf, tint, type ItemKind } from '../ui/appearance';
+import { InHeader, ProgressBar } from '../ui/components';
+import { changeText, monthName, monthTitle, percent, weekRange } from '../ui/format';
+import { HabitSheet, WeeklyGoalSheet } from '../ui/MonthSheets';
+import { ReportSheet } from '../ui/ReportSheet';
 import { useStore } from '../ui/hooks';
 import { ItemStrip } from '../ui/ItemStrip';
 
-const CELL_LABEL = {
-  done: 'zrobione',
-  missed: 'niezrobione',
-  open: 'jeszcze do zrobienia',
-  off: 'nie zaplanowano',
-};
-
-function cellState(habit: Habit, days: Days, date: DateStr, today: DateStr): keyof typeof CELL_LABEL {
-  if (date > today || !isPlannedOn(habit, date)) return 'off';
-  if (isDone(days, habit.id, date)) return 'done';
-  return date === today && !isMarked(days, habit.id, date) ? 'open' : 'missed';
-}
+type View = 'day' | 'week';
+const VIEWS: [View, string][] = [['day', 'Dzień'], ['week', 'Tydzień']];
 
 export function SummaryScreen({ today }: { today: DateStr }) {
   const { data } = useStore();
@@ -29,11 +25,18 @@ export function SummaryScreen({ today }: { today: DateStr }) {
   const first = firstMonth(data, today);
   const [chosen, setMonth] = useState(thisMonth);
   const month = chosen < first ? first : chosen;
-  const [habitId, setHabitId] = useState('');
+  const [view, setView] = useState<View>('day');
+  /** Id of the habit or weekly goal with its details open. */
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [reporting, setReporting] = useState(false);
 
-  const dates = monthDays(month);
-  const habits = data.habits.filter((h) => dates.some((d) => d <= today && isActiveOn(h, d)));
-  const selected = habits.find((h) => h.id === habitId);
+  const dates = monthDays(month).filter((d) => d <= today);
+  const weeks = monthWeeks(month);
+  const habits = data.habits.filter((h) => dates.some((d) => isActiveOn(h, d)));
+  const goals = data.weeklyGoals.filter((g) => weeks.some((w) => w <= today && isActiveInWeek(g, w)));
+  const openHabit = habits.find((h) => h.id === openId);
+  const openGoal = goals.find((g) => g.id === openId);
+  const close = () => setOpenId(null);
 
   return (
     <>
@@ -53,74 +56,124 @@ export function SummaryScreen({ today }: { today: DateStr }) {
           onChange={(i) => setMonth(addMonths(first, i))}
         />
       </InHeader>
-      {habits.length === 0 ? (
+      <div className="segments" role="group" aria-label="Co pokazać">
+        {VIEWS.map(([key, label]) => (
+          <button key={key} type="button" aria-pressed={view === key} onClick={() => setView(key)}>{label}</button>
+        ))}
+      </div>
+
+      {view === 'day' && (habits.length === 0 ? (
         <p className="empty">W tym miesiącu nie było nawyków.</p>
       ) : (
         <>
-          <label className="field">
-            <span>Pokaż</span>
-            <select value={selected?.id ?? ''} onChange={(e) => setHabitId(e.target.value)}>
-              <option value="">Wszystkie nawyki</option>
-              {habits.map((h) => (
-                <option key={h.id} value={h.id}>{h.name}</option>
-              ))}
-            </select>
-          </label>
-          {selected ? (
-            <HabitCalendar habit={selected} days={data.days} dates={dates} today={today} />
-          ) : (
-            <ul className="list month-rows">
-              {habits.map((h) => (
-                <li key={h.id} className="tinted" style={tint(appearanceOf(h, 'habit').color)}>
-                  <button type="button" onClick={() => setHabitId(h.id)}>
-                    <ItemIcon item={h} kind="habit" />
-                    <span className="name">{h.name}</span>
-                  </button>
-                  <div
-                    className="month-row"
-                    role="img"
-                    aria-label={`Zrobione dni: ${dates.filter((d) => cellState(h, data.days, d, today) === 'done').length}`}
-                  >
-                    {dates.map((d) => (
-                      <span key={d} className={`cell ${cellState(h, data.days, d, today)}`} />
-                    ))}
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-          <div
-            className={selected ? 'legend tinted' : 'legend'}
-            style={selected && tint(appearanceOf(selected, 'habit').color)}
-          >
+          <MonthTotal result={habitMonth(data.habits, data.days, month, today)} view={view} />
+          <ul className="list month-rows">
+            {habits.map((h) => (
+              <Row key={h.id} item={h} kind="habit" ratio={habitMonth([h], data.days, month, today).ratio} onOpen={() => setOpenId(h.id)}>
+                <span className="month-row">
+                  {monthDays(month).map((d) => (
+                    <span key={d} className={`cell ${cellState(h, data.days, d, today)}`} />
+                  ))}
+                </span>
+              </Row>
+            ))}
+          </ul>
+          <div className="legend">
             <span><i className="cell done" /> zrobione</span>
             <span><i className="cell missed" /> niezrobione</span>
             <span><i className="cell off" /> bez planu</span>
           </div>
         </>
-      )}
+      ))}
+
+      {view === 'week' && (goals.length === 0 ? (
+        <p className="empty">W tym miesiącu nie było celów tygodniowych.</p>
+      ) : (
+        <>
+          <MonthTotal result={weeklyMonth(data.weeklyGoals, data.days, month, today)} view={view} />
+          <ul className="list month-rows">
+            {goals.map((g) => (
+              <Row key={g.id} item={g} kind="weekly" ratio={weeklyMonth([g], data.days, month, today).ratio} onOpen={() => setOpenId(g.id)}>
+                <span className="week-blocks">
+                  {weeks.map((w) => (
+                    <WeekBlock key={w} week={weekResult(g, data, w, today)} isNow={w === weekStartOf(today)} />
+                  ))}
+                </span>
+              </Row>
+            ))}
+          </ul>
+        </>
+      ))}
+
+      <button type="button" className="button report-button" onClick={() => setReporting(true)}>Pobierz raport</button>
+
+      {openHabit && <HabitSheet habit={openHabit} days={data.days} month={month} today={today} onClose={close} />}
+      {openGoal && <WeeklyGoalSheet goal={openGoal} days={data.days} month={month} today={today} onClose={close} />}
+      {reporting && <ReportSheet month={month} today={today} onClose={() => setReporting(false)} />}
     </>
   );
 }
 
-function HabitCalendar(props: { habit: Habit; days: Days; dates: DateStr[]; today: DateStr }) {
+function MonthTotal({ result, view }: { result: MonthResult; view: View }) {
   return (
-    <div className="calendar tinted" style={tint(appearanceOf(props.habit, 'habit').color)}>
-      {WEEKDAYS.map((d) => <span key={d} className="calendar-head">{d}</span>)}
-      {props.dates.map((date, i) => {
-        const state = cellState(props.habit, props.days, date, props.today);
-        return (
-          <span
-            key={date}
-            role="img"
-            className={`cell ${state}`}
-            style={i === 0 ? { gridColumnStart: weekdayOf(date) + 1 } : undefined}
-            aria-label={`${dayTitle(date)}: ${CELL_LABEL[state]}`}
-          >
-            {dayNumber(date)}
-          </span>
-        );
-      })}
-    </div>
+    <section className="week-total">
+      <div className="section-head">
+        <h2>Cały miesiąc</h2>
+        <strong className="big-number">{result.ratio === null ? '–' : percent(result.ratio)}</strong>
+      </div>
+      <ProgressBar ratio={result.ratio ?? 0} label="Wykonanie w całym miesiącu" />
+      {result.change !== null && <p className="hint">{changeText(result.change, result.comparedFirst, view)}</p>}
+    </section>
+  );
+}
+
+/** One big button: the details are the only thing to open here, nothing is ticked. */
+function Row(props: {
+  item: { name: string; icon?: string; color?: string };
+  kind: ItemKind;
+  ratio: number | null;
+  onOpen: () => void;
+  children: ReactNode;
+}) {
+  const { item, kind, ratio } = props;
+  return (
+    <li className="tinted" style={tint(appearanceOf(item, kind).color)}>
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        aria-label={`${item.name}${ratio === null ? '' : `, ${percent(ratio)}`}. Pokaż cały miesiąc`}
+        onClick={props.onOpen}
+      >
+        <span className="month-row-head">
+          <ItemIcon item={item} kind={kind} />
+          <span className="name">{item.name}</span>
+          <strong>{ratio === null ? '–' : percent(ratio)}</strong>
+        </span>
+        {props.children}
+      </button>
+    </li>
+  );
+}
+
+/** Above so many a single part would be too thin to see. */
+const MAX_PARTS = 7;
+
+function WeekBlock({ week, isNow }: { week: WeekResult; isNow: boolean }) {
+  const { done, target } = week;
+  const parts = target === null || target > MAX_PARTS ? 1 : target;
+  return (
+    <span className={isNow ? 'week-block is-now' : 'week-block'}>
+      <small>{weekRange(week.start)}</small>
+      <span className="week-parts">
+        {target === null ? (
+          <span className="cell off" />
+        ) : parts === 1 ? (
+          <span className="cell missed"><span className="cell done" style={{ width: percent(Math.min(1, done / target)) }} /></span>
+        ) : (
+          Array.from({ length: parts }, (_, i) => <span key={i} className={i < done ? 'cell done' : 'cell missed'} />)
+        )}
+      </span>
+      <b>{target === null ? '–' : `${done}/${target}`}</b>
+    </span>
   );
 }

@@ -156,6 +156,43 @@ export function FormDialog(props: {
   );
 }
 
+/** Panel from the bottom, only to look at: × on the left, no saving. */
+export function Sheet(props: { title: string; subtitle: string; onClose: () => void; children: ReactNode }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    if (ref.current?.open) return;
+    ref.current?.showModal();
+    ref.current?.focus();
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      tabIndex={-1}
+      className="sheet"
+      aria-label={`${props.title}, ${props.subtitle}`}
+      onClose={props.onClose}
+      onCancel={(e) => {
+        e.preventDefault();
+        void closeDialog(ref.current);
+      }}
+      onPointerDown={(e) => {
+        if (e.target === ref.current) void closeDialog(ref.current);
+      }}
+    >
+      <div className="panel-head">
+        <IconButton icon="close" label="Zamknij" onClick={() => void closeDialog(ref.current)} />
+        <div>
+          <h2>{props.title}</h2>
+          <p>{props.subtitle}</p>
+        </div>
+        {/* Keeps the title in the middle. */}
+        <span />
+      </div>
+      <div className="panel-body">{props.children}</div>
+    </dialog>
+  );
+}
+
 export function NameField(props: { label: string; value: string; onChange: (v: string) => void }) {
   return (
     <label className="field">

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { archiveHabit, createHabit } from './habits';
-import { completion, filledStreak, firstMonth, streaks } from './stats';
+import {
+  cellState, completion, filledStreak, firstMonth, habitMonth, monthWeeks, streaks, weeklyCompletion, weeklyMonth,
+} from './stats';
 import type { AppData, Days } from './types';
 import { createWeeklyGoal } from './weekly';
 
@@ -36,6 +38,11 @@ describe('streaks', () => {
   it('are broken by a failed today', () => {
     const days = { ...daysWith('a', '2026-12-22', '2026-12-23'), [today]: { habits: { a: false }, weekly: {}, note: '' } };
     expect(streaks([daily], days, today)).toEqual({ current: 0, longest: 2 });
+  });
+  it('look only at the given range', () => {
+    const days = daysWith('a', '2026-12-18', '2026-12-19', '2026-12-20', '2026-12-22');
+    expect(streaks([daily], days, today, { from: '2026-12-19', to: '2026-12-20' })).toEqual({ current: 2, longest: 2 });
+    expect(streaks([daily], days, today, { from: '2026-12-01', to: '2026-12-31' }).longest).toBe(3);
   });
   it('are 0 without habits', () => {
     expect(streaks([], {}, today)).toEqual({ current: 0, longest: 0 });
@@ -114,5 +121,59 @@ describe('firstMonth', () => {
     expect(firstMonth(data({ days: empty, habits: [createHabit('b', 'b', EVERY_DAY, '2027-01-04')] }), today)).toBe('2026-12');
     expect(firstMonth(data({ weeklyGoals: [createWeeklyGoal('g', 'g', 1, '2026-11-30')] }), today)).toBe('2026-12');
     expect(firstMonth(data({ weeklyGoals: [createWeeklyGoal('g', 'g', 1, '2026-11-23')] }), today)).toBe('2026-11');
+  });
+});
+
+describe('cellState', () => {
+  it('tells apart done, missed, not marked yet and not planned', () => {
+    const days: Days = { ...daysWith('a', '2026-12-22'), '2026-12-23': { habits: { a: false }, weekly: {}, note: '' } };
+    const state = (date: string) => cellState(daily, days, date, today);
+    expect(state('2026-12-22')).toBe('done');
+    expect(state('2026-12-23')).toBe('missed');
+    expect(state('2026-12-21')).toBe('missed');
+    expect(state(today)).toBe('open');
+    expect(state('2026-12-25')).toBe('off');
+    expect(state('2026-12-01')).toBe('off');
+  });
+});
+
+describe('weeks of a month', () => {
+  const gym = createWeeklyGoal('gym', 'gym', 2, '2026-11-30');
+  const ticks = (...weeks: [string, number][]): Days =>
+    Object.fromEntries(weeks.map(([d, n]) => [d, { habits: {}, weekly: { gym: n }, note: '' }]));
+
+  it('go to the month of their Thursday, each to exactly one', () => {
+    expect(monthWeeks('2026-12')).toEqual(['2026-11-30', '2026-12-07', '2026-12-14', '2026-12-21', '2026-12-28']);
+    expect(monthWeeks('2027-01')).toEqual(['2027-01-04', '2027-01-11', '2027-01-18', '2027-01-25']);
+  });
+  it('count the current week only once its goals are reached', () => {
+    const weeks = monthWeeks('2026-12');
+    expect(weeklyCompletion([gym], ticks(['2026-12-01', 2], ['2026-12-08', 1], ['2026-12-21', 1]), weeks, today)).toBe(0.5);
+    expect(weeklyCompletion([gym], ticks(['2026-12-01', 2], ['2026-12-08', 2], ['2026-12-21', 2]), weeks, today)).toBe(0.75);
+    expect(weeklyCompletion([gym], {}, monthWeeks('2026-10'), today)).toBeNull();
+  });
+  it('are not raised above the target by extra ticks', () => {
+    expect(weeklyCompletion([gym], ticks(['2026-12-01', 5]), ['2026-11-30', '2026-12-07'], today)).toBe(0.5);
+  });
+  it('are compared with as many first weeks of the previous month', () => {
+    const older = createWeeklyGoal('gym', 'gym', 2, '2026-11-02');
+    const days = ticks(['2026-11-02', 2], ['2026-11-09', 2], ['2026-11-16', 2], ['2026-12-01', 2], ['2026-12-08', 1], ['2026-12-14', 0]);
+    expect(weeklyMonth([older], days, '2026-12', today)).toEqual({ ratio: 0.5, change: -50, comparedFirst: 3 });
+  });
+});
+
+describe('habitMonth', () => {
+  const older = createHabit('a', 'a', EVERY_DAY, '2026-10-01');
+  it('compares an unfinished month with the same number of days', () => {
+    // Today is still open, so 23 days count: 10 done now, 5 of the first 23 before; the last days of November do not matter.
+    const dates = (month: string, from: number, n: number) =>
+      Array.from({ length: n }, (_, i) => `${month}-${String(from + i).padStart(2, '0')}`);
+    const days = daysWith('a', ...dates('2026-12', 1, 10), ...dates('2026-11', 1, 5), ...dates('2026-11', 24, 7));
+    expect(habitMonth([older], days, '2026-12', today)).toEqual({ ratio: 10 / 23, change: 21, comparedFirst: 23 });
+    expect(habitMonth([older], days, '2026-11', today)).toEqual({ ratio: 12 / 30, change: 40, comparedFirst: null });
+  });
+  it('has nothing to compare with before the first habit', () => {
+    expect(habitMonth([older], {}, '2026-10', today)).toEqual({ ratio: 0, change: null, comparedFirst: null });
+    expect(habitMonth([], {}, '2026-10', today).ratio).toBeNull();
   });
 });

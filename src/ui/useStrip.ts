@@ -58,6 +58,7 @@ export function useStrip(options: {
     const el = ref.current!;
     let last = latestStep.current();
     const observer = new ResizeObserver(() => {
+      if (!ref.current) return;
       const now = latestStep.current();
       if (now === last) return;
       last = now;
@@ -72,7 +73,7 @@ export function useStrip(options: {
   }, []);
 
   const settle = () => {
-    if (drag.current?.moved) return;
+    if (!ref.current || drag.current?.moved) return;
     // On a busy phone the animation can start late; do not take that for the end of it.
     if (heading.current !== null && nearest() !== heading.current && Date.now() < arriveBy.current) {
       return settleSoon();
@@ -94,7 +95,11 @@ export function useStrip(options: {
   const stopMovingSoon = () => {
     clearTimeout(movingTimer.current);
     // A finger can also hold the strip still between two items.
-    movingTimer.current = setTimeout(() => (isResting() ? setMoving(false) : stopMovingSoon()), MOVING_MS);
+    movingTimer.current = setTimeout(() => {
+      if (!ref.current) return;
+      if (isResting()) setMoving(false);
+      else stopMovingSoon();
+    }, MOVING_MS);
   };
 
   const moveTo = (index: number) => {
@@ -127,6 +132,8 @@ export function useStrip(options: {
       ref,
       tabIndex: 0,
       onScroll: () => {
+        // The last event can come just after the strip is gone.
+        if (!ref.current) return;
         setCenter(nearest());
         if (!isResting()) setMoving(true);
         stopMovingSoon();

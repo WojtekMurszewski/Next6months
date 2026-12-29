@@ -52,3 +52,18 @@ export function weekRange(weekStart: DateStr): string {
 }
 
 export const percent = (ratio: number) => `${Math.round(ratio * 100)}%`;
+
+/** "gru" */
+export const monthShort = (month: MonthStr) => format(`${month}-01`, { month: 'short' }).replace('.', '');
+
+/** "1 dzień", "5 dni" */
+export const daysText = (count: number) => `${count} ${count === 1 ? 'dzień' : 'dni'}`;
+
+/** "O 5 pkt proc. lepiej niż w poprzednim miesiącu (dni 1–28)" */
+export function changeText(change: number, comparedFirst: number | null, unit: 'day' | 'week'): string {
+  const part = comparedFirst === null ? ''
+    : comparedFirst === 1 ? ` (pierwszy ${unit === 'day' ? 'dzień' : 'tydzień'})`
+    : ` (${unit === 'day' ? 'dni' : 'tygodnie'}\u00a01–${comparedFirst})`;
+  if (change === 0) return `Tak samo jak w poprzednim miesiącu${part}`;
+  return `O ${Math.abs(change)} pkt proc. ${change > 0 ? 'lepiej' : 'gorzej'} niż w poprzednim miesiącu${part}`;
+}
