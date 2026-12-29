@@ -13,3 +13,5 @@ coverage
 *serviceAccount*.json
 *-export*.json
 .claude/settings.local.json
+# which Firebase project to publish to, set with: npx firebase use --add
+.firebaserc

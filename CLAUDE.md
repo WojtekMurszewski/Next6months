@@ -13,6 +13,8 @@ Interfejs po polsku. Ze mną rozmawiaj po polsku; kod i nazwy w kodzie po angiel
 - React, TypeScript, Vite
 - Firebase: Authentication (Google), Cloud Firestore, Hosting. Tylko darmowy plan Spark.
 - vite-plugin-pwa; trwała pamięć lokalna Firestore (offline)
+- Nowa wersja pobiera się w tle i włącza przy następnym uruchomieniu, jeszcze pod ekranem ładowania; nigdy nie odświeża otwartej aplikacji.
+- Publikacja: `npm run deploy` (tylko hosting), zawsze po mojej zgodzie. Projekt Firebase jest w `.firebaserc`, którego nie ma w repozytorium.
 - Vitest dla logiki dat, postępu i serii
 
 ## Wygląd

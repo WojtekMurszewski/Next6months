@@ -1,0 +1,63 @@
+# Next6months
+
+Mobilna aplikacja do celów rocznych, celów tygodniowych, codziennych nawyków i notatek. Instaluje się na telefonie jak zwykła aplikacja i działa bez internetu.
+
+*A mobile-first PWA for yearly goals, weekly goals, daily habits and notes. The interface is in Polish.*
+
+| Dziś | Tydzień | Rok | Podsumowanie |
+|---|---|---|---|
+| ![Nawyki na wybrany dzień](docs/today.png) | ![Cele tygodniowe z postępem](docs/week.png) | ![Cele roczne](docs/year.png) | ![Podsumowanie miesiąca](docs/summary.png) |
+
+Zrzuty pochodzą z trybu gościa i pokazują przykładowe dane.
+
+## Co potrafi
+
+- **Dziś:** nawyki codzienne lub w wybrane dni tygodnia, oznaczane jako zrobione albo nieudane, i notatka do dnia.
+- **Tydzień:** cele w rodzaju „siłownia 4 razy w tygodniu”, z datą i notatką każdego odznaczenia.
+- **Rok:** cele z liczbą powtórzeń od 1 do 100, np. „przeczytać 6 książek”.
+- **Podsumowanie:** wykonanie w miesiącu, serie, porównanie z poprzednim miesiącem i raport PNG za miesiąc, kwartał lub rok. Raport powstaje na urządzeniu.
+- **Wygląd:** ikona i kolor każdego zadania, kolor aplikacji, tryb jasny i ciemny.
+- **Tryb gościa:** wszystko można wypróbować na przykładowych danych. Nic się nie zapisuje.
+
+## Technologia
+
+React, TypeScript, Vite, Firebase (logowanie Google, Cloud Firestore, Hosting), vite-plugin-pwa, Vitest. Wystarcza darmowy plan Firebase.
+
+- Aplikacja jest prywatna: dane zapisuje tylko właściciel z listy `allowed`. Pilnują tego [reguły Firestore](firestore.rules), a nie sam interfejs. Reguły mają testy w emulatorze.
+- Logika dat, serii i postępu jest w [src/logic](src/logic), oddzielona od interfejsu i pokryta testami. Dni to lokalne daty „RRRR-MM-DD”, więc strefa czasowa ich nie przesuwa.
+- Gość i właściciel używają tego samego interfejsu danych, [DataStore](src/data/store.ts). Dane gościa są tylko w pamięci.
+- Nowa wersja pobiera się w tle i włącza przy następnym uruchomieniu.
+
+## Uruchomienie
+
+Potrzebny jest Node.js w aktualnej wersji LTS.
+
+```sh
+npm install
+npm run dev
+```
+
+Bez dalszej konfiguracji działa tryb gościa.
+
+### Własne konto i zapis danych
+
+1. W konsoli Firebase utwórz projekt i aplikację webową, włącz logowanie Google i utwórz bazę Cloud Firestore.
+2. Skopiuj `.env.example` jako `.env.local` i wpisz konfigurację swojej aplikacji.
+3. Wybierz projekt i opublikuj reguły: `npx firebase login`, `npx firebase use --add`, `npx firebase deploy --only firestore:rules`.
+4. Zaloguj się w aplikacji. Zobaczysz komunikat o braku dostępu, ale konto pojawi się w Firebase, w Authentication.
+5. W Firestore dodaj dokument `allowed/{uid}` z identyfikatorem swojego konta i zaloguj się ponownie.
+
+### Polecenia
+
+| Polecenie | Działanie |
+|---|---|
+| `npm run dev` | wersja robocza na komputerze |
+| `npm run dev:phone` | to samo, dostępne też z telefonu w tej samej sieci (tylko tryb gościa) |
+| `npm test` | testy logiki |
+| `npm run test:rules` | testy reguł w emulatorze, wymagają Javy |
+| `npm run build` | wersja do publikacji w `dist` |
+| `npm run deploy` | testy, build i publikacja w Firebase Hosting |
+
+## Licencje
+
+Czcionki Righteous i Sora są na licencji SIL Open Font License, jej teksty są w [src/fonts](src/fonts). Ikony pochodzą z biblioteki Lucide (licencja ISC).
