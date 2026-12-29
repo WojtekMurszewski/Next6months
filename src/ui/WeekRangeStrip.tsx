@@ -48,7 +48,7 @@ export function WeekRangeStrip(props: {
               <button
                 key={week}
                 type="button"
-                className="year is-week"
+                className="strip-item is-week"
                 style={{ width: `${100 / SLOTS}%` }}
                 // The strip itself is focused and moved with the arrow keys.
                 tabIndex={-1}

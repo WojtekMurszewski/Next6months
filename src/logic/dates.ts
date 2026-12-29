@@ -47,6 +47,12 @@ export function yearOf(date: DateStr): number {
   return Number(date.slice(0, 4));
 }
 
+/** How many months later the second one is. */
+export function monthsBetween(from: MonthStr, to: MonthStr): number {
+  const count = (m: MonthStr) => Number(m.slice(0, 4)) * 12 + Number(m.slice(5));
+  return count(to) - count(from);
+}
+
 export function addMonths(month: MonthStr, n: number): MonthStr {
   const [y, m] = month.split('-').map(Number);
   return monthOf(toDateStr(new Date(y!, m! - 1 + n, 1, 12)));

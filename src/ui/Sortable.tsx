@@ -7,6 +7,7 @@ import {
   Children, createContext, isValidElement, useContext, useState,
   type CSSProperties, type ReactElement, type ReactNode,
 } from 'react';
+import { createPortal } from 'react-dom';
 import { Icon, editOnClick } from './components';
 
 /** Long enough not to clash with a tap or with scrolling the page. */
@@ -87,14 +88,18 @@ export function SortableList(props: {
           <ul className={activeId ? 'list is-sorting' : 'list'}>{props.children}</ul>
         </ListContext>
       </SortableContext>
-      <DragOverlay wrapperElement="ul" className="drag-overlay" dropAnimation={reducedMotion() ? null : DROP}>
-        {lifted && (
-          <li className={`${lifted.props.className} is-lifted`} style={lifted.props.style}>
-            {lifted.props.children}
-            <span className="drag-handle"><Icon name="move" /></span>
-          </li>
-        )}
-      </DragOverlay>
+      {/* Outside of the pages: they are moved, which would shift this copy away from the finger. */}
+      {createPortal(
+        <DragOverlay wrapperElement="ul" className="drag-overlay" dropAnimation={reducedMotion() ? null : DROP}>
+          {lifted && (
+            <li className={`${lifted.props.className} is-lifted`} style={lifted.props.style}>
+              {lifted.props.children}
+              <span className="drag-handle"><Icon name="move" /></span>
+            </li>
+          )}
+        </DragOverlay>,
+        document.body,
+      )}
     </DndContext>
   );
 }

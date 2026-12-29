@@ -1,6 +1,6 @@
-import { addDays } from './dates';
+import { addDays, monthOf, weekStartOf } from './dates';
 import { dayStatus, isActiveOn, isDone, plannedHabits } from './habits';
-import type { DateStr, Day, Days, Habit } from './types';
+import type { AppData, DateStr, Day, Days, Habit, MonthStr } from './types';
 
 /**
  * Share of planned habits that were done, 0–1, or null if nothing was planned.
@@ -62,4 +62,16 @@ export function filledStreak(habits: Habit[], days: Days, today: DateStr): numbe
     }
   }
   return count;
+}
+
+/** The first month with anything in it: a habit, a weekly goal, a tick or a note. Never later than this month. */
+export function firstMonth(data: AppData, today: DateStr): MonthStr {
+  const dates = [
+    ...data.habits.map((h) => h.activeFrom),
+    // A week belongs to the month of its Thursday.
+    ...data.weeklyGoals.map((g) => addDays(weekStartOf(g.activeFrom), 3)),
+    ...data.yearGoals.flatMap((g) => g.entries.map((e) => e.date)),
+    ...Object.keys(data.days).filter((d) => isFilled(data.days[d])),
+  ];
+  return monthOf(dates.reduce((a, b) => (b < a ? b : a), today));
 }

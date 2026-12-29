@@ -18,9 +18,9 @@ Interfejs po polsku. Ze mną rozmawiaj po polsku; kod i nazwy w kodzie po angiel
 ## Wygląd
 - Najpierw telefon (szerokość 360–430 px, Android). Na szerszym ekranie wyśrodkowana kolumna.
 - Dolny pasek: Rok, Dziś, Tydzień, Podsumowanie. Start zawsze na "Dziś".
-- Przesunięcie palcem w bok po treści ekranu przechodzi do sąsiedniej zakładki; cały ekran z nagłówkiem idzie za palcem, obok od razu widać sąsiedni, a za krótki ruch go cofa. Nagłówek ma własne przesuwanie (tygodnie, lata), a przytrzymanie zadania nadal zmienia kolejność.
+- Przesunięcie palcem w bok po treści ekranu przechodzi do sąsiedniej zakładki; kolorowy blok z nazwą, płomykiem i zębatką stoi w miejscu, a za palcem idzie jego pasek i treść pod nim; obok od razu widać sąsiedni ekran, a za krótki ruch go cofa. Gdy ekran jest przewinięty w dół, sąsiedni wjeżdża razem z nagłówkiem. Nagłówek ma własne przesuwanie (dni, tygodnie, miesiące, lata), a przytrzymanie zadania nadal zmienia kolejność.
 - Prawy górny róg: ikona ustawień (zębatka).
-- Nagłówek ekranu to jeden blok w kolorze aplikacji; na „Dziś” razem z paskiem dni, na „Tydzień” z paskiem tygodni, na „Rok” z paskiem lat. Na środku nazwa aplikacji czcionką Righteous (plik w projekcie), po lewej płomyk z serią dni, po prawej zębatka. Nazwę ekranu pokazuje tylko dolny pasek.
+- Nagłówek ekranu to jeden blok w kolorze aplikacji; tej samej wysokości na każdym ekranie, razem z paskiem: na „Dziś” dni, na „Tydzień” tygodni, na „Rok” lat, na „Podsumowanie” miesięcy. Na środku nazwa aplikacji czcionką Righteous (plik w projekcie), po lewej płomyk z serią dni, po prawej zębatka. Nazwę ekranu pokazuje tylko dolny pasek.
 - Logo: biała cyfra 6 czcionką Righteous na czarnym tle, bez dodatków (`public/favicon.svg`, ikony na telefon w `public/icons`).
 - Ekran ładowania: pulsująca nazwa aplikacji na środku, bez innych napisów, na tle w kolorze aplikacji; znika płynnie, gdy tylko dane są gotowe, bez sztucznego wydłużania. Kolor właściciela jest w tym celu zapamiętany także na urządzeniu; przy pierwszym uruchomieniu, po wylogowaniu i u gościa jest zielony.
 - Cele dotykowe min. 44 px.
@@ -75,7 +75,7 @@ Interfejs po polsku. Ze mną rozmawiaj po polsku; kod i nazwy w kodzie po angiel
 - Do ok. 12 powtórzeń osobne pola, powyżej licznik z plusem i minusem. Zawsze pasek postępu.
 
 ### Podsumowanie
-- Wybór miesiąca. Siatka kratek dla wszystkich nawyków albo jednego.
+- Wybór miesiąca w nagłówku, paskiem takim jak pasek lat: od pierwszego miesiąca z jakimikolwiek danymi do bieżącego. Siatka kratek dla wszystkich nawyków albo jednego.
 - Procent wykonania, obecna i najdłuższa seria, porównanie z poprzednim miesiącem, postęp celów rocznych.
 - "Pobierz raport": obraz PNG miesiąca (nazwa, kratki, statystyki, cele tygodniowe i roczne). Bez treści notatek, także tych przy celach tygodniowych i rocznych.
 

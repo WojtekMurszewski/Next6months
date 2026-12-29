@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { archiveHabit, createHabit } from './habits';
-import { completion, filledStreak, streaks } from './stats';
-import type { Days } from './types';
+import { completion, filledStreak, firstMonth, streaks } from './stats';
+import type { AppData, Days } from './types';
+import { createWeeklyGoal } from './weekly';
 
 const EVERY_DAY = [0, 1, 2, 3, 4, 5, 6];
 const today = '2026-12-24'; // Thursday
@@ -94,5 +95,24 @@ describe('completion', () => {
   it('keeps past days of an archived habit', () => {
     const archived = archiveHabit(daily, today, false);
     expect(completion([archived], daysWith('a', '2026-12-23'), ['2026-12-23', today], today)).toBe(1);
+  });
+});
+
+describe('firstMonth', () => {
+  const data = (part: Partial<AppData>): AppData => ({
+    habits: [], weeklyGoals: [], yearGoals: [], days: {}, palette: [], accent: 'green', ...part,
+  });
+  it('is the month of the earliest habit, tick or note', () => {
+    expect(firstMonth(data({}), today)).toBe('2026-12');
+    expect(firstMonth(data({ habits: [daily] }), today)).toBe('2026-12');
+    expect(firstMonth(data({ habits: [daily], days: daysWith('a', '2026-10-05') }), today)).toBe('2026-10');
+    const yearGoals = [{ id: 'y', year: 2025, title: 'y', target: 1, entries: [{ id: 'e', date: '2025-03-01' }] }];
+    expect(firstMonth(data({ habits: [daily], yearGoals }), today)).toBe('2025-03');
+  });
+  it('ignores emptied days, later starts and a week mostly in the next month', () => {
+    const empty: Days = { '2026-09-01': { habits: {}, weekly: {}, note: '' } };
+    expect(firstMonth(data({ days: empty, habits: [createHabit('b', 'b', EVERY_DAY, '2027-01-04')] }), today)).toBe('2026-12');
+    expect(firstMonth(data({ weeklyGoals: [createWeeklyGoal('g', 'g', 1, '2026-11-30')] }), today)).toBe('2026-12');
+    expect(firstMonth(data({ weeklyGoals: [createWeeklyGoal('g', 'g', 1, '2026-11-23')] }), today)).toBe('2026-11');
   });
 });

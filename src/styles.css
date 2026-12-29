@@ -93,6 +93,18 @@ body {
   padding: env(safe-area-inset-top) 16px 0;
   will-change: transform;
 }
+/* Always layers of their own, so that nothing is painted anew at the start and end of a move. */
+.header-strip, .page-content { will-change: transform; }
+/*
+ * With the header in view it stays in place, and only what is in it and under it moves. The
+ * neighbours lie on top, so of their headers only the strip is shown.
+ */
+[data-still] > .page:not(.is-current) header { background: none; box-shadow: none; }
+[data-still] > .page:not(.is-current) .title-row { visibility: hidden; }
+[data-still] > .page > .page-body { transform: none; }
+/* By the width of the column: these are narrower by its margins. */
+[data-still] > .is-before :is(.header-strip, .page-content) { transform: translateX(calc(-100% - 32px)); }
+[data-still] > .is-after :is(.header-strip, .page-content) { transform: translateX(calc(100% + 32px)); }
 .is-before > .page-body { transform: translateX(-100%); }
 .is-after > .page-body { transform: translateX(100%); }
 /* Not next to the current one: keeps its layout, but is not painted. */
@@ -141,13 +153,15 @@ header {
   --accent: var(--on-fill);
   position: relative;
   margin: calc(-1 * env(safe-area-inset-top)) -16px 12px;
-  padding: calc(8px + env(safe-area-inset-top)) 16px 10px;
+  padding: calc(8px + env(safe-area-inset-top)) 16px 6px;
   border-radius: 0 0 20px 20px;
   background: var(--fill);
   /* Keeps the edge visible when the app colour is close to the background. */
   box-shadow: inset 0 -1px color-mix(in srgb, var(--on-fill) 14%, transparent);
   color: var(--on-fill);
 }
+/* The same height on every screen, so that nothing jumps between them. */
+.header-strip { position: relative; height: 84px; }
 .title-row { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
 .title-row .app-name { font-size: 1.625rem; }
 .title-row :is(.app-name, .streak) { transition: opacity 0.15s 0.1s; }
@@ -214,11 +228,9 @@ nav button {
 }
 nav button[aria-current] { color: var(--accent); font-weight: 700; }
 
-.pager { display: flex; align-items: center; justify-content: space-between; margin: 12px -8px 4px; }
-.pager h2 { text-align: center; }
 
 /* The arrows fill the side margins, which leaves each day 44 px on a 360 px screen. */
-.strip-row { display: grid; grid-template-columns: 24px 1fr 24px; margin: 4px -16px 0; }
+.strip-row { display: grid; grid-template-columns: 24px 1fr 24px; height: 80px; margin: 4px -16px 0; }
 .strip-arrow { display: grid; place-items: center; min-width: 0; padding: 0; border: 0; border-radius: 10px; background: none; }
 .strip-arrow .icon { width: 18px; height: 18px; stroke-width: 2.5; }
 .strip-arrow:focus-visible { outline-offset: -3px; }
@@ -232,10 +244,10 @@ nav button[aria-current] { color: var(--accent); font-weight: 700; }
 }
 .strip::-webkit-scrollbar { display: none; }
 .strip:focus-visible, .strip button:focus-visible { outline-offset: -3px; }
-.strip-track { display: flex; }
+.strip-track { display: flex; height: 100%; }
 .strip-arrow:disabled { opacity: 0.3; }
-/* The chosen year in the middle, its neighbours dimmed. */
-.year {
+/* The chosen year, week or month in the middle, its neighbours dimmed. */
+.strip-item {
   display: grid;
   flex: none;
   place-items: center;
@@ -246,12 +258,15 @@ nav button[aria-current] { color: var(--accent); font-weight: 700; }
   background: none;
   color: color-mix(in srgb, var(--on-fill) 62%, transparent);
 }
-.year:not(:disabled) { scroll-snap-align: center; scroll-snap-stop: always; }
-.year:disabled { color: color-mix(in srgb, var(--on-fill) 32%, transparent); }
-.year span { padding: 6px 18px; border-radius: 14px; font: 400 1rem/1.5 Sora, system-ui, sans-serif; font-variant-numeric: tabular-nums; transition: background-color 0.15s, color 0.15s; }
-.year.is-week span { padding: 6px 9px; font-size: 0.875rem; }
-.year[aria-current='date'] span { background: var(--today); }
-.year[aria-pressed='true'] span { background: var(--on-fill); color: var(--fill); }
+.strip-item:not(:disabled) { scroll-snap-align: center; scroll-snap-stop: always; }
+.strip-item:disabled { color: color-mix(in srgb, var(--on-fill) 32%, transparent); }
+.strip-item span { padding: 11px 18px; border-radius: 14px; font: 400 1.125rem/1.5 Sora, system-ui, sans-serif; font-variant-numeric: tabular-nums; transition: background-color 0.15s, color 0.15s; }
+.strip-item.is-week span { padding: 13px 8px; font-size: 0.875rem; }
+/* A month with its year below. */
+.strip-item span:has(small) { padding: 8px 6px; min-width: 88px; font-size: 0.875rem; line-height: 1.35; }
+.strip-item small { display: block; font-size: 0.75rem; }
+.strip-item[aria-current='date'] span { background: var(--today); }
+.strip-item[aria-pressed='true'] span { background: var(--on-fill); color: var(--fill); }
 .week-page {
   display: grid;
   flex: none;
@@ -260,7 +275,7 @@ nav button[aria-current] { color: var(--accent); font-weight: 700; }
   scroll-snap-stop: always;
 }
 /* Takes the place of the name and streak, right above the days. */
-.week-month { position: absolute; top: calc(24px + env(safe-area-inset-top)); left: 16px; font-weight: 600; opacity: 0; transition: opacity 0.15s; pointer-events: none; }
+.week-month { position: absolute; top: -28px; left: 0; font-weight: 600; opacity: 0; transition: opacity 0.15s; pointer-events: none; }
 .week-month.is-shown { opacity: 1; transition-delay: 0.1s; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* Drawn on the header: --ink on --paper, swapped for the selected day. */
@@ -269,10 +284,10 @@ nav button[aria-current] { color: var(--accent); font-weight: 700; }
   --paper: var(--fill);
   display: grid;
   justify-items: center;
-  gap: 5px;
-  min-height: 56px;
+  gap: 3px;
+  height: 80px;
   align-content: center;
-  padding: 8px 0;
+  padding: 0;
   border: 0;
   border-radius: 14px;
   background: none;
@@ -283,9 +298,9 @@ nav button[aria-current] { color: var(--accent); font-weight: 700; }
 .day[aria-pressed='true'] { --ink: var(--fill); --paper: var(--on-fill); background: var(--paper); }
 .day:disabled { opacity: 0.7; }
 /* Letter spacing also follows the last letter; the indent keeps the name centred. */
-.day-name { font: 400 0.75rem/1.5 Sora, system-ui, sans-serif; letter-spacing: 0.04em; text-indent: 0.04em; text-transform: uppercase; }
-.day-number { font-size: 0.9375rem; font-variant-numeric: tabular-nums; }
-.day-mark { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 20%, transparent); }
+.day-name { font: 400 0.75rem/1.25 Sora, system-ui, sans-serif; letter-spacing: 0.04em; text-indent: 0.04em; text-transform: uppercase; }
+.day-number { font-size: 0.9375rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.day-mark { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 20%, transparent); }
 .day-mark.all { background: var(--ink); color: var(--paper); }
 .day-mark.settled { background: color-mix(in srgb, var(--ink) 28%, transparent); }
 .day-mark.open { background: none; border: 3px solid var(--ink); }

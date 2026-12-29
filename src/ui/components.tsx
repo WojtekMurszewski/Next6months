@@ -72,25 +72,6 @@ export function ProgressBar({ ratio, label }: { ratio: number; label: string }) 
   );
 }
 
-/** "‹ title ›" row used for weeks and months. */
-export function Pager(props: {
-  title: string;
-  prevLabel: string;
-  nextLabel: string;
-  onPrev: () => void;
-  onNext: () => void;
-  prevDisabled?: boolean;
-  nextDisabled?: boolean;
-}) {
-  return (
-    <div className="pager">
-      <IconButton icon="prev" label={props.prevLabel} onClick={props.onPrev} disabled={props.prevDisabled} />
-      <h2 aria-live="polite">{props.title}</h2>
-      <IconButton icon="next" label={props.nextLabel} onClick={props.onNext} disabled={props.nextDisabled} />
-    </div>
-  );
-}
-
 /**
  * Click handler for a whole row: opens editing unless a control inside was used.
  * Rows also contain an edit button, so keyboard and screen reader users can reach it.

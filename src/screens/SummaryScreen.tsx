@@ -1,12 +1,14 @@
 import { useState } from 'react';
-import { addMonths, monthDays, monthOf, weekdayOf } from '../logic/dates';
+import { addMonths, monthDays, monthOf, monthsBetween, weekdayOf } from '../logic/dates';
 import { isActiveOn, isDone, isMarked, isPlannedOn } from '../logic/habits';
+import { firstMonth } from '../logic/stats';
 import type { DateStr, Days, Habit } from '../logic/types';
 import { ItemIcon } from '../ui/AppearancePicker';
 import { appearanceOf, tint } from '../ui/appearance';
-import { Pager } from '../ui/components';
-import { WEEKDAYS, dayNumber, dayTitle, monthTitle } from '../ui/format';
+import { InHeader } from '../ui/components';
+import { WEEKDAYS, dayNumber, dayTitle, monthName, monthTitle } from '../ui/format';
 import { useStore } from '../ui/hooks';
+import { ItemStrip } from '../ui/ItemStrip';
 
 const CELL_LABEL = {
   done: 'zrobione',
@@ -24,25 +26,33 @@ function cellState(habit: Habit, days: Days, date: DateStr, today: DateStr): key
 export function SummaryScreen({ today }: { today: DateStr }) {
   const { data } = useStore();
   const thisMonth = monthOf(today);
-  const [month, setMonth] = useState(thisMonth);
+  const first = firstMonth(data, today);
+  const [chosen, setMonth] = useState(thisMonth);
+  const month = chosen < first ? first : chosen;
   const [habitId, setHabitId] = useState('');
 
   const dates = monthDays(month);
-  const firstMonth = monthOf(data.habits.map((h) => h.activeFrom).sort()[0] ?? today);
   const habits = data.habits.filter((h) => dates.some((d) => d <= today && isActiveOn(h, d)));
   const selected = habits.find((h) => h.id === habitId);
 
   return (
     <>
-      <Pager
-        title={monthTitle(month)}
-        prevLabel="Poprzedni miesiąc"
-        nextLabel="Następny miesiąc"
-        onPrev={() => setMonth(addMonths(month, -1))}
-        onNext={() => setMonth(addMonths(month, 1))}
-        prevDisabled={month <= firstMonth}
-        nextDisabled={month >= thisMonth}
-      />
+      <InHeader>
+        <ItemStrip
+          // Data can appear in an earlier month, e.g. when a habit gets an earlier start.
+          key={first}
+          kind="Miesiąc"
+          count={monthsBetween(first, thisMonth) + 1}
+          start={monthsBetween(first, month)}
+          current={monthsBetween(first, thisMonth)}
+          render={(i) => {
+            const m = addMonths(first, i);
+            return <>{monthName(m)}<small>{m.slice(0, 4)}</small></>;
+          }}
+          name={(i) => monthTitle(addMonths(first, i))}
+          onChange={(i) => setMonth(addMonths(first, i))}
+        />
+      </InHeader>
       {habits.length === 0 ? (
         <p className="empty">W tym miesiącu nie było nawyków.</p>
       ) : (

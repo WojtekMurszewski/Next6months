@@ -251,11 +251,11 @@ const Page = memo(function Page(props: {
   onSettings: () => void;
 }) {
   const { tab, today, streak } = props;
-  const [header, setHeader] = useState<HTMLElement | null>(null);
+  const [strip, setStrip] = useState<HTMLElement | null>(null);
   const Screen = SCREENS[tab.id];
   return (
     <div className="page-body">
-      <header ref={setHeader}>
+      <header>
         <div className="title-row">
           <p className="streak">
             <Flame aria-hidden="true" />
@@ -265,14 +265,17 @@ const Page = memo(function Page(props: {
           <h1 className="app-name">Next6months</h1>
           <IconButton icon="settings" label="Ustawienia" onClick={props.onSettings} />
         </div>
+        <div ref={setStrip} className="header-strip" />
       </header>
-      {props.banner}
-      <main className="screen" aria-label={tab.label}>
-        <HeaderContext value={header}>
-          {/* A new day resets the screen, so it never stays on yesterday by accident. */}
-          <Screen key={today} today={today} />
-        </HeaderContext>
-      </main>
+      <div className="page-content">
+        {props.banner}
+        <main className="screen" aria-label={tab.label}>
+          <HeaderContext value={strip}>
+            {/* A new day resets the screen, so it never stays on yesterday by accident. */}
+            <Screen key={today} today={today} />
+          </HeaderContext>
+        </main>
+      </div>
     </div>
   );
 });

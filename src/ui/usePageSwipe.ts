@@ -30,7 +30,8 @@ interface Touch {
 
 /**
  * Slides whole pages with a finger. The neighbours are already drawn beside the current page, see
- * .page in styles.css, so only their position changes here, without React.
+ * .page in styles.css, so only their position changes here, without React. With the header in view
+ * it stays in place, and only its strip and the content below it move.
  * The browser keeps vertical scrolling, see touch-action of #root.
  */
 export function usePageSwipe(pages: RefObject<HTMLElement | null>, onMove: (direction: 1 | -1) => void) {
@@ -52,9 +53,17 @@ export function usePageSwipe(pages: RefObject<HTMLElement | null>, onMove: (dire
 
     const start = () => {
       moving = [];
+      const still = pages.current?.dataset.still !== undefined;
       for (const [state, place] of [['before', -1], ['current', 0], ['after', 1]] as const) {
         const el = body(state);
-        if (el) moving.push({ el, place });
+        if (!el) continue;
+        if (!still) {
+          moving.push({ el, place });
+          continue;
+        }
+        for (const part of el.querySelectorAll<HTMLElement>('.header-strip, .page-content')) {
+          moving.push({ el: part, place });
+        }
       }
       pages.current?.classList.add('is-swiping');
     };
@@ -62,6 +71,11 @@ export function usePageSwipe(pages: RefObject<HTMLElement | null>, onMove: (dire
       for (const { el } of moving) el.style.transform = '';
       moving = [];
       pages.current?.classList.remove('is-swiping');
+      prepare();
+    };
+    /** Set before a swipe, as laying out the neighbours differently would hold up its start. */
+    const prepare = () => {
+      if (moving.length === 0) pages.current?.toggleAttribute('data-still', scrollY <= 0);
     };
 
     /** Slides from the released position to the chosen page, then makes it the current one. */
@@ -142,11 +156,14 @@ export function usePageSwipe(pages: RefObject<HTMLElement | null>, onMove: (dire
       land(offset, enough ? direction : 0, speed);
     };
 
+    prepare();
+    document.addEventListener('scroll', prepare, { passive: true });
     document.addEventListener('pointerdown', onDown);
     document.addEventListener('pointermove', onPointerMove);
     document.addEventListener('pointerup', onEnd);
     document.addEventListener('pointercancel', onEnd);
     return () => {
+      document.removeEventListener('scroll', prepare);
       document.removeEventListener('pointerdown', onDown);
       document.removeEventListener('pointermove', onPointerMove);
       document.removeEventListener('pointerup', onEnd);

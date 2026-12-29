@@ -17,7 +17,7 @@ import { longDate, shortDate } from '../ui/format';
 import { EntryDialog } from '../ui/EntryDialog';
 import { useStore } from '../ui/hooks';
 import { SortableItem, SortableList } from '../ui/Sortable';
-import { YearStrip } from '../ui/YearStrip';
+import { ItemStrip } from '../ui/ItemStrip';
 
 export function YearScreen({ today }: { today: DateStr }) {
   const { store, data } = useStore();
@@ -78,7 +78,15 @@ export function YearScreen({ today }: { today: DateStr }) {
   return (
     <>
       <InHeader>
-        <YearStrip current={yearOf(today)} min={min} max={max} onChange={setYear} />
+        <ItemStrip
+          kind="Rok"
+          count={max - min + 1}
+          start={yearOf(today) - min}
+          current={yearOf(today) - min}
+          render={(i) => min + i}
+          name={(i) => String(min + i)}
+          onChange={(i) => setYear(min + i)}
+        />
       </InHeader>
       {!started && <p className="hint">Cele można już dodawać. Odznaczanie ruszy 1 stycznia {year}.</p>}
       {goals.length === 0 && <p className="empty">Nie ma jeszcze celów na {year} rok.</p>}
