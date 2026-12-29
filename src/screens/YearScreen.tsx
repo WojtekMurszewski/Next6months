@@ -99,9 +99,11 @@ export function YearScreen({ today }: { today: DateStr }) {
           </SortableItem>
         ))}
       </SortableList>
+      {goals.length > 0 && store.isGuest && <GestureHint />}
+      <AddButton label={`Dodaj cel na ${year}`} onClick={() => setEditing('new')} />
       {completed.length > 0 && (
         <section>
-          <h2>Ukończone</h2>
+          <h2 className="divider">Ukończone</h2>
           <ul className="list">
             {completed.map((goal) => (
               <li
@@ -116,8 +118,6 @@ export function YearScreen({ today }: { today: DateStr }) {
           </ul>
         </section>
       )}
-      {goals.length > 0 && store.isGuest && <GestureHint />}
-      <AddButton label={`Dodaj cel na ${year}`} onClick={() => setEditing('new')} />
 
       {editing && (
         <YearGoalDialog

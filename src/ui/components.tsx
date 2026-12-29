@@ -106,10 +106,11 @@ export function GestureHint() {
   return <p className="hint">Dotknij wiersza, aby edytować. Przytrzymaj go, aby zmienić kolejność.</p>;
 }
 
+/** Only a plus; the label is for screen readers. */
 export function AddButton({ label, onClick }: { label: string; onClick: () => void }) {
   return (
-    <button type="button" className="add-button" onClick={onClick}>
-      <Icon name="plus" /> {label}
+    <button type="button" className="add-button" aria-label={label} title={label} onClick={onClick}>
+      <Icon name="plus" />
     </button>
   );
 }

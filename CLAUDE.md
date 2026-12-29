@@ -37,6 +37,7 @@ Interfejs po polsku. Ze mną rozmawiaj po polsku; kod i nazwy w kodzie po angiel
 - Nawyk, cel tygodniowy i cel roczny mają ikonę (ok. 30 do wyboru) i dowolny kolor, wybierane przy dodawaniu i edycji.
 - Ikona, ptaszek i tekst na kolorze są automatycznie jasne lub ciemne, żeby były czytelne w obu motywach. Kolor stosuj też na polach do odznaczania i pasku postępu.
 - Dziś i Tydzień: po lewej kafelek z ikoną na tle koloru (bez ołówka; podpowiedź o gestach tylko dla gościa), pola do odznaczania po prawej, w zasięgu kciuka. Rok: sama ikona w nagłówku celu, bez ołówka; w oknie celu dopisek „Cel na {rok}”.
+- Dodawanie nawyku i celu: przycisk na całą szerokość z samym plusem na środku. Na „Rok” jest między trwającymi celami a ukończonymi.
 - Wszędzie: odznacza tylko samo pole, dotknięcie wiersza gdziekolwiek indziej otwiera edycję (także w minionych dniach), przytrzymanie przesuwa.
 - Tworzenie i edycja na całym ekranie: × w lewym górnym rogu (wyjście bez zapisu), na środku „Utwórz” albo „Edytuj”, potem nazwa, przyciski ikony i koloru obok siebie, dalej reszta pól. Dni tygodnia w jednej linii.
 - Wartości domyślne są zawsze ustawione; starsze wpisy bez ikony lub koloru też je dostają.
@@ -81,7 +82,7 @@ Interfejs po polsku. Ze mną rozmawiaj po polsku; kod i nazwy w kodzie po angiel
 - Daty jako lokalne "YYYY-MM-DD". Nie używaj toISOString() do wyznaczania dnia.
 - Edycja (nawyki, cele tygodniowe, notatki): dziś i wczoraj od razu. Starsze dni, bez limitu wstecz, po potwierdzeniu; pytanie raz na dzień, do czasu wyjścia z niego. Przyszłe można oglądać, ale nie zmieniać.
 - Kolejność nawyków, celów tygodniowych i rocznych zmienia się przez przytrzymanie i przeciągnięcie. Kolejność nawyków jest wspólna dla wszystkich dni.
-- Ukończone cele roczne są na dole, w części „Ukończone”; po cofnięciu odznaczenia wracają na swoje miejsce.
+- Ukończone cele roczne są na dole, pod napisem „Ukończone” na środku linii; karty są takie same jak trwające, tylko z szarą nazwą. Po cofnięciu odznaczenia wracają na swoje miejsce.
 - Data sukcesu celu rocznego: dowolna w roku celu, nie późniejsza niż dziś.
 - Zmiana lub archiwizacja celu i nawyku nie zmienia historii (pola activeFrom / archivedFrom; zmiana harmonogramu lub X obowiązuje od teraz).
 - Cele roczne, tygodniowe i nawyki można też usunąć (po potwierdzeniu). Usunięcie kasuje także ich odznaczenia w całej historii.
