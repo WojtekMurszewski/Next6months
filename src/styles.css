@@ -1,5 +1,4 @@
-/* Only for the app's name. Licence: fonts/righteous-LICENSE.txt */
-@font-face { font-family: Righteous; src: url('./fonts/righteous.woff2') format('woff2'); font-display: block; }
+/* Righteous, the font of the app's name, is in index.html, as the loading screen needs it first. */
 /* Days of the week strip; the second file has the Polish letters. Licence: fonts/sora-LICENSE.txt */
 @font-face { font-family: Sora; src: url('./fonts/sora.woff2') format('woff2'); font-display: block; }
 @font-face { font-family: Sora; src: url('./fonts/sora-ext.woff2') format('woff2'); font-display: block; unicode-range: U+0100-017F; }
@@ -170,7 +169,6 @@ header:has(.week-month.is-shown) :is(.app-name, .streak) { opacity: 0; transitio
 .streak svg { width: 18px; height: 18px; }
 .start { display: grid; align-content: center; justify-items: center; gap: 16px; min-height: 90dvh; padding: 24px 8px; text-align: center; }
 .start-actions { display: grid; gap: 10px; width: 100%; margin-top: 16px; }
-.loading { display: grid; place-items: center; min-height: 90dvh; color: var(--muted); }
 .notice { width: 100%; padding: 12px; border-radius: 10px; background: var(--banner); color: var(--on-banner); }
 /* Stays on screen while scrolling, so there is always a way out of guest mode. */
 .guest-banner {

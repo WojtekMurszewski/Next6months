@@ -20,6 +20,7 @@ import { YearScreen } from './screens/YearScreen';
 import { signOut, useSession } from './session';
 import { HeaderContext, Icon, IconButton, type IconName } from './ui/components';
 import { DataContext, StoreContext, useAccent, useTheme, useToday, type ThemeControl } from './ui/hooks';
+import { Splash, rememberAccent } from './ui/splash';
 import { usePageSwipe } from './ui/usePageSwipe';
 
 type Tab = 'year' | 'today' | 'week' | 'summary';
@@ -56,6 +57,10 @@ export function App() {
   const [guestStore, setGuestStore] = useState<DataStore | null>(null);
   const theme = useTheme();
 
+  useEffect(() => {
+    if (session.status === 'signedOut' || session.status === 'denied') rememberAccent(null);
+  }, [session.status]);
+
   if (guestStore) {
     return (
       <Shell
@@ -71,7 +76,7 @@ export function App() {
       />
     );
   }
-  if (session.status === 'loading') return <Loading />;
+  if (session.status === 'loading') return <Splash theme={theme.theme} />;
   if (session.status === 'owner') {
     return <OwnerApp key={session.uid} uid={session.uid} email={session.email} theme={theme} />;
   }
@@ -82,10 +87,6 @@ export function App() {
       onRetry={retry}
     />
   );
-}
-
-function Loading() {
-  return <p className="loading" role="status">Wczytuję…</p>;
 }
 
 function OwnerApp({ uid, email, theme }: { uid: string; email: string | null; theme: ThemeControl }) {
@@ -108,13 +109,14 @@ function OwnerApp({ uid, email, theme }: { uid: string; email: string | null; th
       <p>Nie udało się wczytać lub zapisać danych. Odśwież stronę i sprawdź ostatnie zmiany.</p>
     </div>
   );
-  if (!store) return problem ? <main className="start">{problem}</main> : <Loading />;
+  if (!store) return problem ? <main className="start">{problem}</main> : <Splash theme={theme.theme} />;
   return (
     <Shell
       store={store}
       theme={theme}
       banner={problem}
       account={{ email, onLeave: () => void signOut() }}
+      onAccent={rememberAccent}
     />
   );
 }
@@ -124,6 +126,8 @@ function Shell(props: {
   theme: ThemeControl;
   banner: React.ReactNode;
   account: Account;
+  /** Called with the app's colour at the start and after each change. */
+  onAccent?: (accent: string) => void;
 }) {
   const today = useToday();
   const [{ tab, visits, swiped }, setPlace] = useState<Place>({
@@ -134,6 +138,8 @@ function Shell(props: {
   const data = useSyncExternalStore(props.store.subscribe, props.store.getData);
   const { accent, habits, days } = data;
   useAccent(accent, props.theme.theme);
+  const { onAccent } = props;
+  useEffect(() => onAccent?.(accent), [accent, onAccent]);
   const streak = useMemo(() => filledStreak(habits, days, today), [habits, days, today]);
   // Pages out of sight are updated after the visible one, so they do not slow down a tap.
   const laterData = useDeferredValue(data);

@@ -21,6 +21,8 @@ Interfejs po polsku. Ze mną rozmawiaj po polsku; kod i nazwy w kodzie po angiel
 - Przesunięcie palcem w bok po treści ekranu przechodzi do sąsiedniej zakładki; cały ekran z nagłówkiem idzie za palcem, obok od razu widać sąsiedni, a za krótki ruch go cofa. Nagłówek ma własne przesuwanie (tygodnie, lata), a przytrzymanie zadania nadal zmienia kolejność.
 - Prawy górny róg: ikona ustawień (zębatka).
 - Nagłówek ekranu to jeden blok w kolorze aplikacji; na „Dziś” i „Tydzień” razem z paskiem dni, na „Rok” z paskiem lat. Na środku nazwa aplikacji czcionką Righteous (plik w projekcie), po lewej płomyk z serią dni, po prawej zębatka. Nazwę ekranu pokazuje tylko dolny pasek.
+- Logo: biała cyfra 6 czcionką Righteous na czarnym tle, bez dodatków (`public/favicon.svg`, ikony na telefon w `public/icons`).
+- Ekran ładowania: pulsująca nazwa aplikacji na środku, bez innych napisów, na tle w kolorze aplikacji; znika płynnie, gdy tylko dane są gotowe, bez sztucznego wydłużania. Kolor właściciela jest w tym celu zapamiętany także na urządzeniu; przy pierwszym uruchomieniu, po wylogowaniu i u gościa jest zielony.
 - Cele dotykowe min. 44 px.
 - Inspiracje: pasek dni z ptaszkami jak w Fitatu, siatka kratek jak w Strive. Nie kopiuj ich logo ani grafik.
 
