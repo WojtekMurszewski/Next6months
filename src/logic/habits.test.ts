@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  archiveHabit, changeSchedule, changeStart, createHabit, dayStatus, isPlannedOn, setNote, toggleHabit,
+  archiveHabit, changeSchedule, changeStart, closeDay, createHabit, cycleHabit, dayStatus, isPlannedOn, setNote,
 } from './habits';
 import type { Day, Habit } from './types';
 
@@ -15,9 +15,15 @@ describe('day status', () => {
   const habits = [old('a'), old('b'), old('weekend', [5, 6])];
   it('needs only the habits planned for that day', () => {
     expect(dayStatus(habits, { [today]: done('a', 'b') }, today)).toBe('all');
-    expect(dayStatus(habits, { [today]: done('a') }, today)).toBe('partial');
-    expect(dayStatus(habits, {}, today)).toBe('none');
+    expect(dayStatus(habits, { [today]: done('a') }, today)).toBe('open');
+    expect(dayStatus(habits, {}, today)).toBe('open');
     expect(dayStatus([old('weekend', [5, 6])], {}, today)).toBe('unplanned');
+  });
+  it('is settled when everything is marked, but not all done', () => {
+    const marked = (habits: Day['habits']) => ({ [today]: { habits, weekly: {}, note: '' } });
+    expect(dayStatus(habits, marked({ a: true, b: false }), today)).toBe('settled');
+    expect(dayStatus(habits, marked({ a: false, b: false }), today)).toBe('settled');
+    expect(dayStatus(habits, marked({ b: false }), today)).toBe('open');
   });
 });
 
@@ -52,18 +58,27 @@ describe('changing a habit keeps its history', () => {
 });
 
 describe('editing a day', () => {
-  it('ticks and unticks', () => {
-    const ticked = toggleHabit(undefined, old('a'), today, today);
+  it('goes from empty through done and failed back to empty', () => {
+    const ticked = cycleHabit(undefined, old('a'), today, today);
     expect(ticked.habits).toEqual({ a: true });
-    expect(toggleHabit(ticked, old('a'), today, today).habits).toEqual({});
+    const failed = cycleHabit(ticked, old('a'), today, today);
+    expect(failed.habits).toEqual({ a: false });
+    expect(cycleHabit(failed, old('a'), today, today).habits).toEqual({});
+  });
+  it('closes a day: only what is planned and not marked becomes failed', () => {
+    const habits = [old('a'), old('b'), old('weekend', [5, 6])];
+    const day = { habits: { a: true }, weekly: { gym: 1 }, note: 'x' };
+    expect(closeDay(day, habits, today, today)).toEqual({ ...day, habits: { a: true, b: false } });
+    expect(closeDay(undefined, habits, '2026-12-01', today).habits).toEqual({ a: false, b: false });
+    expect(closeDay(undefined, habits, '2026-12-25', today).habits).toEqual({});
   });
   it('works on old days, but not before the habit started', () => {
-    expect(toggleHabit(undefined, old('a'), '2026-12-01', today).habits).toEqual({ a: true });
-    expect(toggleHabit(undefined, old('a'), '2026-11-30', today).habits).toEqual({});
+    expect(cycleHabit(undefined, old('a'), '2026-12-01', today).habits).toEqual({ a: true });
+    expect(cycleHabit(undefined, old('a'), '2026-11-30', today).habits).toEqual({});
   });
   it('ignores days in the future or not planned', () => {
-    expect(toggleHabit(undefined, old('a'), '2026-12-25', today).habits).toEqual({});
-    expect(toggleHabit(undefined, old('a', [0]), today, today).habits).toEqual({});
+    expect(cycleHabit(undefined, old('a'), '2026-12-25', today).habits).toEqual({});
+    expect(cycleHabit(undefined, old('a', [0]), today, today).habits).toEqual({});
   });
   it('allows notes on past days, not future ones', () => {
     expect(setNote(undefined, 'x', '2026-12-21', today).note).toBe('x');

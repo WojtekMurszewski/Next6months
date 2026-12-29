@@ -12,7 +12,7 @@ describe('sample data', () => {
       expect(goal.entries.length).toBeLessThanOrEqual(goal.target);
       expect(goal.entries.every((e) => isValidEntryDate(e.date, goal.year, today))).toBe(true);
     }
-    expect(dayStatus(data.habits, data.days, today)).toBe('partial');
+    expect(dayStatus(data.habits, data.days, today)).toBe('open');
   });
 });
 

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { addMonths, monthDays, monthOf, weekdayOf } from '../logic/dates';
-import { isActiveOn, isDone, isPlannedOn } from '../logic/habits';
+import { isActiveOn, isDone, isMarked, isPlannedOn } from '../logic/habits';
 import type { DateStr, Days, Habit } from '../logic/types';
 import { ItemIcon } from '../ui/AppearancePicker';
 import { appearanceOf, tint } from '../ui/appearance';
@@ -18,7 +18,7 @@ const CELL_LABEL = {
 function cellState(habit: Habit, days: Days, date: DateStr, today: DateStr): keyof typeof CELL_LABEL {
   if (date > today || !isPlannedOn(habit, date)) return 'off';
   if (isDone(days, habit.id, date)) return 'done';
-  return date === today ? 'open' : 'missed';
+  return date === today && !isMarked(days, habit.id, date) ? 'open' : 'missed';
 }
 
 export function SummaryScreen({ today }: { today: DateStr }) {

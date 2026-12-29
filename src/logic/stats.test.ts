@@ -32,6 +32,10 @@ describe('streaks', () => {
     const days = daysWith('a', '2026-12-21', '2026-12-22', '2026-12-23');
     expect(streaks([daily, other], days, today)).toEqual({ current: 0, longest: 2 });
   });
+  it('are broken by a failed today', () => {
+    const days = { ...daysWith('a', '2026-12-22', '2026-12-23'), [today]: { habits: { a: false }, weekly: {}, note: '' } };
+    expect(streaks([daily], days, today)).toEqual({ current: 0, longest: 2 });
+  });
   it('are 0 without habits', () => {
     expect(streaks([], {}, today)).toEqual({ current: 0, longest: 0 });
   });
@@ -53,6 +57,15 @@ describe('filledStreak', () => {
     expect(filledStreak([daily], days, today)).toBe(2);
     expect(filledStreak([], days, today)).toBe(2);
   });
+  it('does not count a day with failed habits only, but counts one with any success', () => {
+    const day = (habits: Record<string, boolean>) => ({ habits, weekly: {}, note: '' });
+    const days: Days = {
+      '2026-12-21': day({ a: true }), '2026-12-22': day({ a: false, b: false }), '2026-12-23': day({ a: true, b: false }),
+    };
+    expect(filledStreak([daily, other], days, today)).toBe(1);
+    // Today is not over yet, so it neither counts nor breaks.
+    expect(filledStreak([daily, other], { ...days, [today]: day({ a: false, b: false }) }, today)).toBe(1);
+  });
   it('skips days off, but breaks on a gap when there are no habits', () => {
     const mondays = createHabit('a', 'a', [0], '2026-12-01');
     const days = daysWith('a', '2026-12-14', '2026-12-21');
@@ -70,7 +83,9 @@ describe('completion', () => {
     const dates = ['2026-12-17', '2026-12-22', '2026-12-23', today, '2026-12-25'];
     expect(completion([daily], daysWith('a', '2026-12-22'), dates, today)).toBe(0.5);
   });
-  it('counts today when it is done', () => {
+  it('counts today when everything is marked', () => {
+    const failed: Days = { [today]: { habits: { a: false }, weekly: {}, note: '' } };
+    expect(completion([daily], failed, [today], today)).toBe(0);
     expect(completion([daily], daysWith('a', today), ['2026-12-23', today], today)).toBe(0.5);
   });
   it('is null when nothing was planned', () => {

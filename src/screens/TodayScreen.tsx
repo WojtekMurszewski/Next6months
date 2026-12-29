@@ -3,7 +3,7 @@ import { datesWithTicks } from '../data/memory';
 import { newId } from '../data/store';
 import { addDays, isEditable, weekStartOf, weekdayOf } from '../logic/dates';
 import {
-  archiveHabit, changeSchedule, changeStart, createHabit, dayStatus, isDone, plannedHabits, toggleHabit,
+  archiveHabit, changeSchedule, changeStart, closeDay, createHabit, cycleHabit, dayStatus, isDone, isMarked, plannedHabits,
   type DayStatus,
 } from '../logic/habits';
 import { reorder } from '../logic/order';
@@ -24,8 +24,8 @@ import { useOldDayGuard } from '../ui/useOldDayGuard';
 
 const STATUS_LABEL: Record<DayStatus, string> = {
   all: 'wszystko zrobione',
-  partial: 'część zrobiona',
-  none: 'nic nie zrobione',
+  settled: 'wszystko zaznaczone, nie wszystko się udało',
+  open: 'nie wszystko zaznaczone',
   unplanned: 'brak nawyków',
 };
 
@@ -49,9 +49,13 @@ export function TodayScreen({ today }: { today: DateStr }) {
     if (date !== selected) oldDay.reset();
     setSelected(date);
   };
-  const toggle = (habit: Habit) =>
+  const mark = (habit: Habit) =>
     oldDay.guard(selected, () =>
-      store.saveDay(selected, toggleHabit(store.getData().days[selected], habit, selected, today)),
+      store.saveDay(selected, cycleHabit(store.getData().days[selected], habit, selected, today)),
+    );
+  const close = () =>
+    oldDay.guard(selected, () =>
+      store.saveDay(selected, closeDay(store.getData().days[selected], data.habits, selected, today)),
     );
 
   return (
@@ -74,7 +78,7 @@ export function TodayScreen({ today }: { today: DateStr }) {
                 onClick={() => select(date)}
               >
                 <span className="day-name">{WEEKDAYS[weekdayOf(date)]}</span>
-                <span className={`day-mark ${status}`}>{status === 'all' && <Icon name="check" />}</span>
+                <span className={`day-mark ${status}`}>{(status === 'all' || status === 'settled') && <Icon name="check" />}</span>
                 <span className="day-number">{dayNumber(date)}</span>
               </button>
             );
@@ -104,35 +108,54 @@ export function TodayScreen({ today }: { today: DateStr }) {
           disabled={!isToday}
           onReorder={(ids) => store.saveOrder('habits', reorder(data.habits, ids))}
         >
-          {planned.map((habit) => (
-            <SortableItem
-              key={habit.id}
-              id={habit.id}
-              className="habit tinted"
-              style={tint(appearanceOf(habit, 'habit').color)}
-              onEdit={() => setEditing(habit)}
-            >
-              <IconTile
-                item={habit}
-                kind="habit"
-                name={habit.name}
+          {planned.map((habit) => {
+            const done = isDone(data.days, habit.id, selected);
+            const failed = !done && isMarked(data.days, habit.id, selected);
+            return (
+              <SortableItem
+                key={habit.id}
+                id={habit.id}
+                className="habit tinted"
+                style={tint(appearanceOf(habit, 'habit').color)}
                 onEdit={() => setEditing(habit)}
-              />
-              <span className="name">{habit.name}</span>
-              <button
-                type="button"
-                role="checkbox"
-                className="habit-toggle"
-                aria-label={habit.name}
-                aria-checked={isDone(data.days, habit.id, selected)}
-                disabled={isFuture}
-                onClick={() => toggle(habit)}
               >
-                <span className="tick"><Icon name="check" /></span>
-              </button>
-            </SortableItem>
-          ))}
+                <IconTile
+                  item={habit}
+                  kind="habit"
+                  name={habit.name}
+                  onEdit={() => setEditing(habit)}
+                />
+                <span className="name">{habit.name}</span>
+                <button
+                  type="button"
+                  role="checkbox"
+                  className={failed ? 'habit-toggle is-failed' : 'habit-toggle'}
+                  aria-label={failed ? `${habit.name}, nie udało się` : habit.name}
+                  aria-checked={done}
+                  disabled={isFuture}
+                  onClick={() => mark(habit)}
+                >
+                  <span className="tick"><Icon name={failed ? 'close' : 'check'} /></span>
+                </button>
+              </SortableItem>
+            );
+          })}
         </SortableList>
+        {!isFuture && dayStatus(data.habits, data.days, selected) === 'open' && (
+          <button
+            type="button"
+            className="button close-day"
+            title="Niezaznaczone nawyki dostaną ×"
+            onClick={close}
+          >
+            Zamknij dzień
+          </button>
+        )}
+        {isToday && store.isGuest && (
+          <p className="hint">
+            Dotknij pola raz: udało się, drugi raz: nie udało się. „Zamknij dzień” oznacza resztę jako ×.
+          </p>
+        )}
         {isToday && store.isGuest && <GestureHint />}
         {others.length > 0 && (
           <>
@@ -197,16 +220,16 @@ function HabitDialog(props: { habit: Habit | null; today: DateStr; onClose: () =
   const [saved] = useState(() => periodOf(habit, today));
   const [period, setPeriod] = useState(saved);
   const tickDates = habit ? datesWithTicks(data.days, 'habits', habit.id) : [];
-  const doneToday = habit !== null && isDone(data.days, habit.id, today);
+  const markedToday = habit !== null && isMarked(data.days, habit.id, today);
 
-  const archiveDate = doneToday ? addDays(today, 1) : today;
+  const archiveDate = markedToday ? addDays(today, 1) : today;
 
   const save = () => {
     const trimmed = name.trim();
     if (!habit) return store.saveHabit(changeEnd({ ...createHabit(newId(), trimmed, days, period.start), ...look }, period.end));
     const renamed = { ...habit, ...look, name: trimmed };
     const sameDays = days.join() === initialDays.join();
-    const scheduled = sameDays ? renamed : changeSchedule(renamed, days, today, doneToday);
+    const scheduled = sameDays ? renamed : changeSchedule(renamed, days, today, markedToday);
     const started = period.start === saved.start ? scheduled : changeStart(scheduled, period.start);
     store.saveHabit(period.end === saved.end ? started : changeEnd(started, period.end));
   };
@@ -242,7 +265,7 @@ function HabitDialog(props: { habit: Habit | null; today: DateStr; onClose: () =
           Zaznacz codziennie
         </button>
       </fieldset>
-      {habit && <p className="hint">Zmiana dni działa od {doneToday && !days.includes(weekdayOf(today)) ? 'jutra' : 'dziś'}. Historia zostaje bez zmian.</p>}
+      {habit && <p className="hint">Zmiana dni działa od {markedToday && !days.includes(weekdayOf(today)) ? 'jutra' : 'dziś'}. Historia zostaje bez zmian.</p>}
       <PeriodFields value={period} saved={saved} tickDates={tickDates} today={today} onChange={setPeriod} />
       {habit && (
         <div className="dialog-extra">
@@ -255,8 +278,8 @@ function HabitDialog(props: { habit: Habit | null; today: DateStr; onClose: () =
             <ConfirmButton
               label="Archiwizuj"
               confirmLabel="Tak, archiwizuj"
-              hint={`Nawyk zniknie od ${doneToday ? 'jutra' : 'dziś'}. Dotychczasowa historia zostanie. Żeby go przywrócić, otwórz go w dniu, w którym był na liście.`}
-              onConfirm={() => store.saveHabit(archiveHabit(habit, today, doneToday))}
+              hint={`Nawyk zniknie od ${markedToday ? 'jutra' : 'dziś'}. Dotychczasowa historia zostanie. Żeby go przywrócić, otwórz go w dniu, w którym był na liście.`}
+              onConfirm={() => store.saveHabit(archiveHabit(habit, today, markedToday))}
             />
           )}
           <ConfirmButton

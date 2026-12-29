@@ -51,7 +51,10 @@ export function createSampleData(today: DateStr): AppData {
     const age = HISTORY_DAYS - i;
     const day: Days[string] = { habits: {}, weekly: {}, note: '' };
     habits.forEach((h, index) => {
-      if (isPlannedOn(h, date) && isSampleDone(date, today, i, index)) day.habits[h.id] = true;
+      if (!isPlannedOn(h, date)) return;
+      if (isSampleDone(date, today, i, index)) day.habits[h.id] = true;
+      // Today and one earlier day show what is not marked yet.
+      else if (date !== today && date !== addDays(today, -4)) day.habits[h.id] = false;
     });
     const weekday = weekdayOf(date);
     if ([0, 1, 3, 5].includes(weekday) && age % 11 !== 0) day.weekly.gym = 1;

@@ -4,7 +4,7 @@ import type { DateStr, Day, Days, Habit } from './types';
 
 /**
  * Share of planned habits that were done, 0–1, or null if nothing was planned.
- * Future days never count; today counts only once everything planned is done.
+ * Future days never count; today counts only once everything planned is marked.
  */
 export function completion(
   habits: Habit[],
@@ -16,7 +16,7 @@ export function completion(
   let done = 0;
   for (const date of dates) {
     if (date > today) continue;
-    if (date === today && dayStatus(habits, days, date) !== 'all') continue;
+    if (date === today && dayStatus(habits, days, date) === 'open') continue;
     const onDate = plannedHabits(habits, date);
     planned += onDate.length;
     done += onDate.filter((h) => isDone(days, h.id, date)).length;
@@ -26,7 +26,7 @@ export function completion(
 
 /**
  * Streaks of days with every planned habit done. Pass one habit for its own streak.
- * Days with nothing planned, and an unfinished today, are skipped.
+ * Days with nothing planned, and today with something not marked yet, are skipped.
  */
 export function streaks(habits: Habit[], days: Days, today: DateStr) {
   let current = 0;
@@ -36,7 +36,7 @@ export function streaks(habits: Habit[], days: Days, today: DateStr) {
   for (let date = first; date <= today; date = addDays(date, 1)) {
     const status = dayStatus(habits, days, date);
     if (status === 'all') longest = Math.max(longest, ++current);
-    else if (status !== 'unplanned' && date !== today) current = 0;
+    else if (status === 'settled' || (status === 'open' && date !== today)) current = 0;
   }
   return { current, longest };
 }
@@ -46,7 +46,8 @@ const isFilled = (day: Day | undefined): boolean =>
   (Object.values(day.habits).includes(true) || Object.values(day.weekly).some((n) => n > 0) || day.note.trim() !== '');
 
 /**
- * Days in a row on which anything was ticked or noted. Skipped, as in streaks(): an empty today
+ * Days in a row on which anything was ticked or noted; failed habits alone do not count.
+ * Skipped: an empty today
  * and empty days on which none of the active habits was planned.
  */
 export function filledStreak(habits: Habit[], days: Days, today: DateStr): number {

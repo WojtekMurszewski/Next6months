@@ -66,7 +66,8 @@ export interface YearGoal {
 }
 
 export interface Day {
-  habits: Record<string, true>;
+  /** true = done, false = marked as failed, missing = not marked yet. */
+  habits: Record<string, boolean>;
   weekly: Record<string, number>;
   note: string;
 }

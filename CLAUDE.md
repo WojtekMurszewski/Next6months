@@ -56,7 +56,8 @@ Interfejs po polsku. Ze mną rozmawiaj po polsku; kod i nazwy w kodzie po angiel
 ## Ekrany
 ### Dziś
 - Pasek tygodnia (pn–nd) przesuwa się palcem między tygodniami, także w przyszłość, albo małymi strzałkami po bokach; bez przycisku powrotu. Dni tygodnia wielkimi literami (PN, WT…) czcionką Sora (plik w projekcie), bez pogrubień. Dzisiejszy dzień ma jaśniejsze tło, wybrany dzień odwrócone kolory. Miesiąc („Grudzień 2026”) pojawia się tylko podczas przesuwania, płynnie w miejscu nazwy aplikacji i serii, i znika pół sekundy po zatrzymaniu. Samo przesuwanie nie zmienia wybranego dnia. Przyszły dzień pokazuje plan bez możliwości odznaczania.
-- Znaczenie kółek: ptaszek = wszystkie zaplanowane nawyki, obwódka = część, puste = nic.
+- Pole nawyku ma trzy stany, zmieniane kolejnymi dotknięciami: udało się (ptaszek w kolorze nawyku), nie udało się (× na szarym, nie czerwonym), puste. „Zamknij dzień” pod listą oznacza wszystkie puste nawyki dnia jako ×; znika, gdy nic nie jest puste. Cele tygodniowe mają tylko zwykłe odznaczanie.
+- Znaczenie kółek: ptaszek na pełnym kółku = wszystkie zaplanowane nawyki zrobione, ptaszek na bledszym = wszystko zaznaczone, ale coś się nie udało, obwódka = coś jeszcze niezaznaczone, puste = brak nawyków tego dnia.
 - Nawyki: codziennie lub w wybrane dni tygodnia. Dodawanie, edycja, archiwizacja. Pole „Od kiedy” (domyślnie dziś) pozwala zacząć nawyk wstecz, także w edycji; nie w przyszłości i nie później niż pierwsze odznaczenie. Pole „Do kiedy” (domyślnie „Bez końca”) to ostatni dzień nawyku, także w przyszłości, nie wcześniej niż ostatnie odznaczenie; zapisuje się jako archivedFrom, więc „Bez końca” przywraca też zarchiwizowany nawyk. Wcześniejsze dni bez odznaczenia liczą się jako niezrobione, o czym mówi ostrzeżenie.
 - Na dole notatka do wybranego dnia.
 
@@ -87,8 +88,8 @@ Interfejs po polsku. Ze mną rozmawiaj po polsku; kod i nazwy w kodzie po angiel
 - Zmiana lub archiwizacja celu i nawyku nie zmienia historii (pola activeFrom / archivedFrom; zmiana harmonogramu lub X obowiązuje od teraz).
 - Cele roczne, tygodniowe i nawyki można też usunąć (po potwierdzeniu). Usunięcie kasuje także ich odznaczenia w całej historii.
 - Dzień bez zaplanowanych nawyków nie przerywa serii i nie liczy się do procentu.
-- Dzisiejszy, jeszcze niedokończony dzień nie przerywa serii.
-- Seria w nagłówku liczy dni z rzędu z dowolnym wpisem (odznaczony nawyk, cel tygodniowy albo notatka). Pusty dzień bez zaplanowanych nawyków jej nie przerywa. Serie w Podsumowaniu liczą dni z wykonanymi wszystkimi nawykami.
+- Dzisiejszy, jeszcze niedokończony dzień (coś niezaznaczone) nie przerywa serii. × liczy się jako niezrobione, tak samo jak puste pole w minionym dniu.
+- Seria w nagłówku liczy dni z rzędu z dowolnym wpisem (odznaczony nawyk, cel tygodniowy albo notatka). Same × się nie liczą, wystarczy jeden ptaszek. Pusty dzień bez zaplanowanych nawyków jej nie przerywa. Serie w Podsumowaniu liczą dni z wykonanymi wszystkimi nawykami.
 
 ## Logowanie i tryb gościa
 - Ekran startowy bez sesji: "Zaloguj przez Google" i "Wejdź jako gość".
@@ -100,7 +101,7 @@ Interfejs po polsku. Ze mną rozmawiaj po polsku; kod i nazwy w kodzie po angiel
 - users/{uid}/habits/{id}: name, icon?, color?, order?, schedule (historia z datą obowiązywania), activeFrom, archivedFrom?
 - users/{uid}/weeklyGoals/{id}: name, icon?, color?, order?, targets (historia z datą), activeFrom, archivedFrom?
 - users/{uid}/yearGoals/{id}: year, title, icon?, color?, order?, target, entries [{id, date, note?}]
-- users/{uid}/days/{YYYY-MM-DD}: habits {habitId: true}, weekly {goalId: liczba}, note
+- users/{uid}/days/{YYYY-MM-DD}: habits {habitId: true albo false (nie udało się)}, weekly {goalId: liczba}, note
 - users/{uid}/settings/palette: colors ["#rrggbb"] (brak dokumentu = paleta domyślna)
 - users/{uid}/settings/appearance: accent, nazwa koloru albo "#rrggbb" (brak = zielony)
 - color w zadaniach: "#rrggbb"; starsze wpisy mogą mieć nazwę koloru (np. "blue")
