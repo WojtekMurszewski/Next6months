@@ -67,11 +67,6 @@ export function changeSchedule(
   };
 }
 
-/** Archives from today, or from tomorrow if the habit is already marked today. */
-export function archiveHabit(habit: Habit, today: DateStr, markedToday: boolean): Habit {
-  return { ...habit, archivedFrom: markedToday ? addDays(today, 1) : today };
-}
-
 /** Not marked, done, failed and not marked again. Returns the day unchanged when the date is in the future. */
 export function cycleHabit(
   day: Day = EMPTY_DAY,

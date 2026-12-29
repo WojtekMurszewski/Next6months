@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { archiveHabit, createHabit, isPlannedOn } from './habits';
+import { createHabit, isPlannedOn } from './habits';
 import { changeEnd, earliestEnd, endOf, latestStart } from './period';
-import { archiveWeeklyGoal, createWeeklyGoal, isActiveInWeek, targetInWeek } from './weekly';
+import { createWeeklyGoal, isActiveInWeek, targetInWeek } from './weekly';
 
 const today = '2026-12-24'; // Thursday
 const habit = createHabit('a', 'a', [0, 1, 2, 3, 4, 5, 6], '2026-12-01');
@@ -26,9 +26,9 @@ describe('end of a habit', () => {
     expect(changeEnd(h, null)).toEqual(habit);
     expect('archivedFrom' in changeEnd(h, null)).toBe(false);
   });
-  it('brings an archived habit back when removed', () => {
-    const h = archiveHabit(habit, today, false);
-    expect(endOf(h)).toBe('2026-12-23');
+  it('brings an ended habit back when removed', () => {
+    const h = changeEnd(habit, '2026-12-23');
+    expect(isPlannedOn(h, today)).toBe(false);
     expect(isPlannedOn(changeEnd(h, null), today)).toBe(true);
   });
 });
@@ -45,9 +45,9 @@ describe('period of a weekly goal', () => {
     expect(isActiveInWeek(g, '2026-11-02')).toBe(true);
     expect(targetInWeek(g, '2026-11-02')).toBe(3);
   });
-  it('is open again when the end of an archived goal is removed', () => {
-    const g = archiveWeeklyGoal(createWeeklyGoal('g', 'g', 3, '2026-12-01'), today, {});
-    expect(endOf(g)).toBe('2026-12-20');
+  it('is open again when the end of an ended goal is removed', () => {
+    const g = changeEnd(createWeeklyGoal('g', 'g', 3, '2026-12-01'), '2026-12-20');
+    expect(isActiveInWeek(g, '2026-12-21')).toBe(false);
     expect(isActiveInWeek(changeEnd(g, null), '2026-12-21')).toBe(true);
   });
 });

@@ -58,6 +58,8 @@
 .item-icon { color: var(--accent); }
 
 * { box-sizing: border-box; }
+/* On a computer: keeps room for the scrollbar, so that the page does not jump sideways when it appears. */
+@media (min-width: 600px) { html { scrollbar-gutter: stable; } }
 body {
   margin: 0;
   background: var(--bg);

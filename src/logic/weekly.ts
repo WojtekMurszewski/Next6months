@@ -70,13 +70,6 @@ export function changeTarget(goal: WeeklyGoal, target: number, today: DateStr): 
   return { ...goal, targets: [...goal.targets.filter((t) => t.from < from), { from, target }] };
 }
 
-/** Archives from this week, or from next week if this one already has ticks. */
-export function archiveWeeklyGoal(goal: WeeklyGoal, today: DateStr, days: Days): WeeklyGoal {
-  const start = weekStartOf(today);
-  const hasTicks = ticksInWeek(days, goal.id, start).length > 0;
-  return { ...goal, archivedFrom: hasTicks ? addDays(start, 7) : start };
-}
-
 function withNotes(day: Day, goalId: string, notes: string[]): Day {
   const { [goalId]: _count, ...weekly } = day.weekly;
   const { [goalId]: _notes, ...weeklyNotes } = day.weeklyNotes ?? {};

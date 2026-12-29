@@ -31,7 +31,7 @@ Interfejs po polsku. Ze mną rozmawiaj po polsku; kod i nazwy w kodzie po angiel
 - Kolor aplikacji: gotowe, jasne i łagodne kolory (biały, czarny, szary, beżowy, zielony, czerwony, niebieski, fioletowy; domyślnie zielony) albo własny z panelu wyboru koloru, bez pokazywania numeru koloru. Zapis na koncie właściciela, u gościa się nie zapisuje. Zmienia nagłówek, przyciski, dolny pasek, zaznaczenia, pasek dni i pasek całego tygodnia. Nie zmienia kolorów zadań, czerwonego „Usuń” ani banera gościa. Tło pod nagłówkiem jest neutralne szare.
 - Tryb: jasny, ciemny albo jak w telefonie (domyślnie). Zapis osobno na każdym urządzeniu.
 - Konto: adres e-mail i „Wyloguj” z potwierdzeniem; gość ma „Wyjdź z trybu gościa”.
-- Do dodania po etapie 3: kopia danych do pliku, lista archiwum z przywracaniem.
+- Do dodania po etapie 3: kopia danych do pliku.
 
 ### Ikony i kolory
 - Nawyk, cel tygodniowy i cel roczny mają ikonę (ok. 30 do wyboru) i dowolny kolor, wybierane przy dodawaniu i edycji.
@@ -58,7 +58,7 @@ Interfejs po polsku. Ze mną rozmawiaj po polsku; kod i nazwy w kodzie po angiel
 - Pasek tygodnia (pn–nd) przesuwa się palcem między tygodniami, także w przyszłość, albo małymi strzałkami po bokach; bez przycisku powrotu. Dni tygodnia wielkimi literami (PN, WT…) czcionką Sora (plik w projekcie), bez pogrubień. Dzisiejszy dzień ma jaśniejsze tło, wybrany dzień odwrócone kolory. Miesiąc („Grudzień 2026”) pojawia się tylko podczas przesuwania, płynnie w miejscu nazwy aplikacji i serii, i znika pół sekundy po zatrzymaniu. Samo przesuwanie nie zmienia wybranego dnia. Przyszły dzień pokazuje plan bez możliwości odznaczania.
 - Pole nawyku ma trzy stany, zmieniane kolejnymi dotknięciami: udało się (ptaszek w kolorze nawyku), nie udało się (× na szarym, nie czerwonym), puste. „Zamknij dzień” pod listą oznacza wszystkie puste nawyki dnia jako ×; znika, gdy nic nie jest puste. Cele tygodniowe mają tylko zwykłe odznaczanie.
 - Znaczenie kółek: ptaszek na pełnym kółku = wszystkie zaplanowane nawyki zrobione, ptaszek na bledszym = wszystko zaznaczone, ale coś się nie udało, obwódka = coś jeszcze niezaznaczone, puste = brak nawyków tego dnia.
-- Nawyki: codziennie lub w wybrane dni tygodnia. Dodawanie, edycja, archiwizacja. Pole „Od kiedy” (domyślnie dziś) pozwala zacząć nawyk wstecz, także w edycji; nie w przyszłości i nie później niż pierwsze odznaczenie. Pole „Do kiedy” (domyślnie „Bez końca”) to ostatni dzień nawyku, także w przyszłości, nie wcześniej niż ostatnie odznaczenie; zapisuje się jako archivedFrom, więc „Bez końca” przywraca też zarchiwizowany nawyk. Wcześniejsze dni bez odznaczenia liczą się jako niezrobione, o czym mówi ostrzeżenie.
+- Nawyki: codziennie lub w wybrane dni tygodnia. Dodawanie, edycja, zakończenie („Do kiedy”), usuwanie; bez osobnego archiwum. Pole „Od kiedy” (domyślnie dziś) pozwala zacząć nawyk wstecz, także w edycji; nie w przyszłości i nie później niż pierwsze odznaczenie. Pole „Do kiedy” (domyślnie „Bez końca”) to ostatni dzień nawyku, także w przyszłości, nie wcześniej niż ostatnie odznaczenie; zapisuje się jako archivedFrom, więc „Bez końca” przywraca zakończony nawyk. Wcześniejsze dni bez odznaczenia liczą się jako niezrobione, o czym mówi ostrzeżenie.
 - Na dole notatka do wybranego dnia.
 
 ### Tydzień
@@ -89,8 +89,8 @@ Interfejs po polsku. Ze mną rozmawiaj po polsku; kod i nazwy w kodzie po angiel
 - Kolejność nawyków, celów tygodniowych i rocznych zmienia się przez przytrzymanie i przeciągnięcie. Kolejność nawyków jest wspólna dla wszystkich dni.
 - Ukończone cele roczne są na dole, pod napisem „Ukończone” na środku linii; karty są takie same jak trwające, tylko z szarą nazwą. Po cofnięciu odznaczenia wracają na swoje miejsce.
 - Data sukcesu celu rocznego: dowolna w roku celu, nie późniejsza niż dziś.
-- Zmiana lub archiwizacja celu i nawyku nie zmienia historii (pola activeFrom / archivedFrom; zmiana harmonogramu lub X obowiązuje od teraz).
-- Cele roczne, tygodniowe i nawyki można też usunąć (po potwierdzeniu). Usunięcie kasuje także ich odznaczenia w całej historii.
+- Zmiana lub zakończenie celu i nawyku nie zmienia historii (pola activeFrom / archivedFrom; zmiana harmonogramu lub X obowiązuje od teraz).
+- Cele roczne, tygodniowe i nawyki można też usunąć (po potwierdzeniu). Usunięcie kasuje także ich odznaczenia w całej historii; przy nawykach i celach tygodniowych potwierdzenie podpowiada „Do kiedy”.
 - Dzień bez zaplanowanych nawyków nie przerywa serii i nie liczy się do procentu.
 - Dzisiejszy, jeszcze niedokończony dzień (coś niezaznaczone) nie przerywa serii. × liczy się jako niezrobione, tak samo jak puste pole w minionym dniu. Do procentu dzisiejszy dzień wlicza się dopiero, gdy wszystko jest zaznaczone, a bieżący tydzień dopiero po osiągnięciu celów.
 - Seria w nagłówku liczy dni z rzędu z dowolnym wpisem (odznaczony nawyk, cel tygodniowy albo notatka). Same × się nie liczą, wystarczy jeden ptaszek. Pusty dzień bez zaplanowanych nawyków jej nie przerywa. Serie w Podsumowaniu liczą dni z wykonanymi wszystkimi nawykami.

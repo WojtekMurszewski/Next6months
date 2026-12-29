@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { datesWithTicks } from '../data/memory';
 import { newId } from '../data/store';
-import { addDays, isEditable, weekStartOf, weekdayOf } from '../logic/dates';
+import { isEditable, weekStartOf, weekdayOf } from '../logic/dates';
 import {
-  archiveHabit, changeSchedule, changeStart, closeDay, createHabit, cycleHabit, dayStatus, isDone, isMarked, plannedHabits,
+  changeSchedule, changeStart, closeDay, createHabit, cycleHabit, dayStatus, isDone, isMarked, plannedHabits,
   type DayStatus,
 } from '../logic/habits';
 import { reorder } from '../logic/order';
@@ -222,8 +222,6 @@ function HabitDialog(props: { habit: Habit | null; today: DateStr; onClose: () =
   const tickDates = habit ? datesWithTicks(data.days, 'habits', habit.id) : [];
   const markedToday = habit !== null && isMarked(data.days, habit.id, today);
 
-  const archiveDate = markedToday ? addDays(today, 1) : today;
-
   const save = () => {
     const trimmed = name.trim();
     if (!habit) return store.saveHabit(changeEnd({ ...createHabit(newId(), trimmed, days, period.start), ...look }, period.end));
@@ -269,23 +267,15 @@ function HabitDialog(props: { habit: Habit | null; today: DateStr; onClose: () =
       <PeriodFields value={period} saved={saved} tickDates={tickDates} today={today} onChange={setPeriod} />
       {habit && (
         <div className="dialog-extra">
-          {habit.archivedFrom && habit.archivedFrom <= archiveDate ? (
+          {saved.end && saved.end < today && (
             <p className="hint">
-              {habit.archivedFrom > today ? 'Od jutra w archiwum.' : `W archiwum od ${longDate(habit.archivedFrom)}.`}{' '}
-              Wróci na listę, gdy ustawisz „Do kiedy” na „Bez końca”.
+              Zakończony {longDate(saved.end)}. Wróci na listę, gdy ustawisz „Do kiedy” na „Bez końca”.
             </p>
-          ) : (
-            <ConfirmButton
-              label="Archiwizuj"
-              confirmLabel="Tak, archiwizuj"
-              hint={`Nawyk zniknie od ${markedToday ? 'jutra' : 'dziś'}. Dotychczasowa historia zostanie. Żeby go przywrócić, otwórz go w dniu, w którym był na liście.`}
-              onConfirm={() => store.saveHabit(archiveHabit(habit, today, markedToday))}
-            />
           )}
           <ConfirmButton
             label="Usuń nawyk"
             confirmLabel="Tak, usuń na zawsze"
-            hint="Nawyk zniknie razem z całą historią odznaczeń. Tego nie da się cofnąć."
+            hint="Nawyk zniknie razem z całą historią odznaczeń. Tego nie da się cofnąć. Jeśli chcesz zachować historię, ustaw „Do kiedy”."
             onConfirm={() => store.deleteHabit(habit.id)}
           />
         </div>

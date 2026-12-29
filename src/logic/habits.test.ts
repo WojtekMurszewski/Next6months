@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  archiveHabit, changeSchedule, changeStart, closeDay, createHabit, cycleHabit, dayStatus, isPlannedOn, setNote,
+  changeSchedule, changeStart, closeDay, createHabit, cycleHabit, dayStatus, isPlannedOn, setNote,
 } from './habits';
 import type { Day, Habit } from './types';
 
@@ -43,17 +43,11 @@ describe('changing a habit keeps its history', () => {
     const h = changeSchedule(old('a'), [0], today, true);
     expect(isPlannedOn(h, today)).toBe(true);
     expect(isPlannedOn(h, '2026-12-25')).toBe(false);
-    expect(isPlannedOn(archiveHabit(old('a'), today, true), today)).toBe(true);
   });
   it('uses the last of several changes made on one day', () => {
     const h = changeSchedule(changeSchedule(old('a'), [0], today, true), EVERY_DAY, today, true);
     expect(h.schedule).toHaveLength(2);
     expect(isPlannedOn(h, '2026-12-25')).toBe(true);
-  });
-  it('archives from today without touching earlier days', () => {
-    const h = archiveHabit(old('a'), today, false);
-    expect(isPlannedOn(h, today)).toBe(false);
-    expect(isPlannedOn(h, '2026-12-23')).toBe(true);
   });
 });
 

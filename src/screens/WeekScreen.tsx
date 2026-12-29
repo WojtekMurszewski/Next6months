@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { datesWithTicks } from '../data/memory';
 import { newId } from '../data/store';
-import { addDays, weekStartOf, weekdayOf } from '../logic/dates';
+import { weekStartOf, weekdayOf } from '../logic/dates';
 import { reorder } from '../logic/order';
 import { changeEnd } from '../logic/period';
 import type { DateStr, Days, WeeklyGoal } from '../logic/types';
 import {
-  archiveWeeklyGoal, changeTarget, createWeeklyGoal, isActiveInWeek, progress, removeTick, saveTick, targetInWeek,
+  changeTarget, createWeeklyGoal, isActiveInWeek, progress, removeTick, saveTick, targetInWeek,
   tickRange, ticksInWeek, weekProgress, type WeeklyTick,
 } from '../logic/weekly';
 import { AppearancePicker, IconTile } from '../ui/AppearancePicker';
@@ -163,11 +163,9 @@ function WeeklyGoalDialog(props: { goal: WeeklyGoal | null; today: DateStr; onCl
   const [name, setName] = useState(goal?.name ?? '');
   const [target, setTarget] = useState(initialTarget);
   const [look, setLook] = useState(() => appearanceOf(goal, 'weekly'));
-  const hasTicks = goal !== null && ticksInWeek(data.days, goal.id, thisWeek).length > 0;
   const [saved] = useState(() => periodOf(goal, today, true));
   const [period, setPeriod] = useState(saved);
   const tickDates = goal ? datesWithTicks(data.days, 'weekly', goal.id) : [];
-  const archiveDate = hasTicks ? addDays(thisWeek, 7) : thisWeek;
 
   const save = () => {
     const trimmed = name.trim();
@@ -196,25 +194,15 @@ function WeeklyGoalDialog(props: { goal: WeeklyGoal | null; today: DateStr; onCl
       <PeriodFields value={period} saved={saved} tickDates={tickDates} today={today} weekly onChange={setPeriod} />
       {goal && (
         <div className="dialog-extra">
-          {goal.archivedFrom && goal.archivedFrom <= archiveDate ? (
+          {saved.end && saved.end < today && (
             <p className="hint">
-              {goal.archivedFrom > thisWeek
-                ? 'Od następnego tygodnia w archiwum.'
-                : `W archiwum od ${longDate(goal.archivedFrom)}.`}{' '}
-              Wróci na listę, gdy ustawisz „Do kiedy” na „Bez końca”.
+              Zakończony {longDate(saved.end)}. Wróci na listę, gdy ustawisz „Do kiedy” na „Bez końca”.
             </p>
-          ) : (
-            <ConfirmButton
-              label="Archiwizuj"
-              confirmLabel="Tak, archiwizuj"
-              hint={`Cel zniknie od ${hasTicks ? 'następnego' : 'tego'} tygodnia. Dotychczasowa historia zostanie. Żeby go przywrócić, otwórz go w tygodniu, w którym był na liście.`}
-              onConfirm={() => store.saveWeeklyGoal(archiveWeeklyGoal(goal, today, data.days))}
-            />
           )}
           <ConfirmButton
             label="Usuń cel"
             confirmLabel="Tak, usuń na zawsze"
-            hint="Cel zniknie razem z odznaczeniami, także z poprzednich tygodni. Tego nie da się cofnąć."
+            hint="Cel zniknie razem z odznaczeniami, także z poprzednich tygodni. Tego nie da się cofnąć. Jeśli chcesz zachować historię, ustaw „Do kiedy”."
             onConfirm={() => store.deleteWeeklyGoal(goal.id)}
           />
         </div>

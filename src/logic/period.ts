@@ -10,12 +10,12 @@ export interface Period {
 /** Earliest first day that can be chosen. */
 export const MIN_START = '2000-01-01';
 
-/** Last day of the item, or null when it has no end. An archived item is one that has ended. */
+/** Last day of the item, or null when it has no end. */
 export function endOf(item: { archivedFrom?: DateStr }): DateStr | null {
   return item.archivedFrom ? addDays(item.archivedFrom, -1) : null;
 }
 
-/** Null removes the end, which also brings an archived item back. */
+/** Null removes the end, which also brings an ended item back. */
 export function changeEnd<T extends { archivedFrom?: DateStr }>(item: T, end: DateStr | null): T {
   const { archivedFrom: _old, ...rest } = item;
   return (end ? { ...rest, archivedFrom: addDays(end, 1) } : rest) as T;

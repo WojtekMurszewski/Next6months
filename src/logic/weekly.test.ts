@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  archiveWeeklyGoal, changeTarget, createWeeklyGoal, isActiveInWeek, removeTick, saveTick, targetInWeek, tickRange, ticksInWeek,
+  changeTarget, createWeeklyGoal, isActiveInWeek, removeTick, saveTick, targetInWeek, tickRange, ticksInWeek,
   weekProgress,
 } from './weekly';
 import type { Days } from './types';
@@ -83,13 +83,5 @@ describe('changing a goal keeps its history', () => {
     const g = createWeeklyGoal('a', 'a', 1, today);
     expect(isActiveInWeek(g, lastWeek)).toBe(false);
     expect(isActiveInWeek(g, week)).toBe(true);
-  });
-  it('archives from this week, or from the next one if there are ticks', () => {
-    const empty = archiveWeeklyGoal(goal('gym', 4), today, {});
-    expect(isActiveInWeek(empty, week)).toBe(false);
-    expect(isActiveInWeek(empty, lastWeek)).toBe(true);
-    const ticked = archiveWeeklyGoal(goal('gym', 4), today, ticks(week, { gym: 1 }));
-    expect(isActiveInWeek(ticked, week)).toBe(true);
-    expect(isActiveInWeek(ticked, '2026-12-28')).toBe(false);
   });
 });

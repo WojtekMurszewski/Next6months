@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { archiveHabit, createHabit } from './habits';
+import { createHabit } from './habits';
+import { changeEnd } from './period';
 import {
   cellState, completion, filledStreak, firstMonth, habitMonth, monthWeeks, streaks, weeklyCompletion, weeklyMonth,
 } from './stats';
@@ -99,9 +100,9 @@ describe('completion', () => {
   it('is null when nothing was planned', () => {
     expect(completion([daily], {}, ['2026-12-01'], today)).toBeNull();
   });
-  it('keeps past days of an archived habit', () => {
-    const archived = archiveHabit(daily, today, false);
-    expect(completion([archived], daysWith('a', '2026-12-23'), ['2026-12-23', today], today)).toBe(1);
+  it('keeps past days of an ended habit', () => {
+    const ended = changeEnd(daily, '2026-12-23');
+    expect(completion([ended], daysWith('a', '2026-12-23'), ['2026-12-23', today], today)).toBe(1);
   });
 });
 
