@@ -26,11 +26,13 @@ interface Callbacks {
  */
 export function dayPatch(before: Day, after: Day, remove: () => unknown): DocumentData {
   const patch: DocumentData = {};
-  for (const kind of ['habits', 'weekly'] as const) {
+  for (const kind of ['habits', 'weekly', 'weeklyNotes'] as const) {
+    const [old, now]: Record<string, unknown>[] = [before[kind] ?? {}, after[kind] ?? {}];
     const changes: DocumentData = {};
-    for (const id of new Set([...Object.keys(before[kind]), ...Object.keys(after[kind])])) {
-      if (!(id in after[kind])) changes[id] = remove();
-      else if (before[kind][id] !== after[kind][id]) changes[id] = after[kind][id];
+    for (const id of new Set([...Object.keys(old!), ...Object.keys(now!)])) {
+      if (!(id in now!)) changes[id] = remove();
+      // Notes are lists, so they are compared by content.
+      else if (JSON.stringify(old![id]) !== JSON.stringify(now![id])) changes[id] = now![id];
     }
     if (Object.keys(changes).length > 0) patch[kind] = changes;
   }
@@ -101,13 +103,15 @@ export function createFirestoreStore(db: Firestore, uid: string, callbacks: Call
     run(setDoc(doc(path(name), id), fields));
 
   const deleteWithTicks = (name: string, kind: 'habits' | 'weekly', id: string) => {
-    const dates = datesWithTicks(getData().days, kind, id);
+    const { days } = getData();
+    const dates = datesWithTicks(days, kind, id);
     update({ days: withoutTicks(getData().days, kind, id) });
     for (let i = 0; i === 0 || i < dates.length; i += BATCH_SIZE) {
       const batch = writeBatch(db);
       if (i === 0) batch.delete(doc(path(name), id));
       for (const date of dates.slice(i, i + BATCH_SIZE)) {
-        batch.set(doc(path('days'), date), { [kind]: { [id]: deleteField() } }, { merge: true });
+        const notes = kind === 'weekly' && days[date]!.weeklyNotes?.[id] && { weeklyNotes: { [id]: deleteField() } };
+        batch.set(doc(path('days'), date), { [kind]: { [id]: deleteField() }, ...notes }, { merge: true });
       }
       run(batch.commit());
     }

@@ -45,7 +45,12 @@ export function withoutTicks(days: Days, kind: Kind, id: string): Days {
   const result = { ...days };
   for (const date of datesWithTicks(days, kind, id)) {
     const { [id]: _removed, ...rest } = result[date]![kind];
-    result[date] = { ...result[date]!, [kind]: rest } as Day;
+    const day = { ...result[date]!, [kind]: rest } as Day;
+    if (kind === 'weekly' && day.weeklyNotes) {
+      const { [id]: _notes, ...weeklyNotes } = day.weeklyNotes;
+      day.weeklyNotes = weeklyNotes;
+    }
+    result[date] = day;
   }
   return result;
 }

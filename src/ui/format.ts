@@ -44,4 +44,11 @@ export function weekTitle(weekStart: DateStr): string {
   return `${dayMonth(weekStart)} – ${dayMonth(end)}${year}`;
 }
 
+/** "21–27.12" or "28.12–3.01" */
+export function weekRange(weekStart: DateStr): string {
+  const end = addDays(weekStart, 6);
+  const sameMonth = weekStart.slice(0, 7) === end.slice(0, 7);
+  return `${sameMonth ? dayNumber(weekStart) : shortDate(weekStart)}–${shortDate(end)}`;
+}
+
 export const percent = (ratio: number) => `${Math.round(ratio * 100)}%`;

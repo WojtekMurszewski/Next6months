@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  archiveWeeklyGoal, changeTarget, changeTicks, createWeeklyGoal, isActiveInWeek, targetInWeek, ticksInWeek,
+  archiveWeeklyGoal, changeTarget, createWeeklyGoal, isActiveInWeek, removeTick, saveTick, targetInWeek, tickRange, ticksInWeek,
   weekProgress,
 } from './weekly';
 import type { Days } from './types';
@@ -26,23 +26,49 @@ describe('week progress', () => {
   });
   it('counts only ticks from that week', () => {
     const days = { ...ticks('2026-12-20', { gym: 2 }), ...ticks(week, { gym: 1 }) };
-    expect(ticksInWeek(days, 'gym', week)).toEqual([week]);
-    expect(ticksInWeek(days, 'gym', lastWeek)).toEqual(['2026-12-20', '2026-12-20']);
+    expect(ticksInWeek(days, 'gym', week)).toEqual([{ date: week, index: 0, note: '' }]);
+    expect(ticksInWeek(days, 'gym', lastWeek).map((t) => t.date)).toEqual(['2026-12-20', '2026-12-20']);
   });
 });
 
 describe('ticking', () => {
-  it('allows several ticks on one day and removes the key at zero', () => {
-    const once = changeTicks(undefined, goal('gym', 4), 1, today, today);
-    const twice = changeTicks(once, goal('gym', 4), 1, today, today);
-    expect(twice.weekly).toEqual({ gym: 2 });
-    expect(changeTicks(once, goal('gym', 4), -1, today, today).weekly).toEqual({});
-    expect(changeTicks(undefined, goal('gym', 4), -1, today, today).weekly).toEqual({});
+  const gym = goal('gym', 4);
+  const add = (days: Days, date: string, note = '') => ({ ...days, ...saveTick(days, gym, null, date, note, today) });
+  const tick = (date: string, index: number, note = '') => ({ date, index, note });
+
+  it('allows several ticks on one day, each with its own note', () => {
+    const days = add(add(add({}, today), today, ' Nogi '), today);
+    expect(days[today]).toEqual({ habits: {}, weekly: { gym: 3 }, weeklyNotes: { gym: ['', 'Nogi', ''] }, note: '' });
+    expect(ticksInWeek(days, 'gym', week)[1]).toEqual(tick(today, 1, 'Nogi'));
+  });
+  it('removes the chosen tick, and all traces of the last one', () => {
+    const days = add(add({}, today, 'a'), today, 'b');
+    const one = removeTick(days, gym, tick(today, 0));
+    expect(one[today]).toMatchObject({ weekly: { gym: 1 }, weeklyNotes: { gym: ['b'] } });
+    expect(removeTick(one, gym, tick(today, 0))[today]).toEqual({ habits: {}, weekly: {}, note: '' });
+  });
+  it('changes a note and moves a tick to another day', () => {
+    const days = add(add({}, today, 'a'), week, 'b');
+    expect(saveTick(days, gym, tick(today, 0), today, '', today)).toEqual({ [today]: { habits: {}, weekly: { gym: 1 }, note: '' } });
+    const moved = saveTick(days, gym, tick(today, 0), week, 'c', today);
+    expect(moved[today]!.weekly).toEqual({});
+    expect(moved[week]).toMatchObject({ weekly: { gym: 2 }, weeklyNotes: { gym: ['b', 'c'] } });
+  });
+  it('keeps the rest of the day', () => {
+    const day = { habits: { a: false }, weekly: { run: 1 }, weeklyNotes: { run: ['x'] }, note: 'n' };
+    const days = add({ [today]: day }, today, 'y');
+    expect(days[today]).toEqual({ ...day, weekly: { run: 1, gym: 1 }, weeklyNotes: { run: ['x'], gym: ['y'] } });
+    expect(removeTick(days, gym, tick(today, 0))[today]).toEqual(day);
   });
   it('works on old days, but not in the future or before the goal started', () => {
-    expect(changeTicks(undefined, goal('gym', 4), 1, '2026-12-02', today).weekly).toEqual({ gym: 1 });
-    expect(changeTicks(undefined, goal('gym', 4), 1, '2026-11-20', today).weekly).toEqual({});
-    expect(changeTicks(undefined, goal('gym', 4), 1, '2026-12-25', today).weekly).toEqual({});
+    expect(add({}, '2026-12-02')['2026-12-02']!.weekly).toEqual({ gym: 1 });
+    expect(saveTick({}, gym, null, '2026-11-20', '', today)).toEqual({});
+    expect(saveTick({}, gym, null, '2026-12-25', '', today)).toEqual({});
+  });
+  it('offers days of one week, up to today', () => {
+    expect(tickRange(week, today)).toEqual({ min: week, max: today });
+    expect(tickRange(lastWeek, today)).toEqual({ min: lastWeek, max: '2026-12-20' });
+    expect(tickRange('2026-12-28', today)).toBeNull();
   });
 });
 

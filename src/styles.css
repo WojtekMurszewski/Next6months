@@ -249,6 +249,7 @@ nav button[aria-current] { color: var(--accent); font-weight: 700; }
 .year:not(:disabled) { scroll-snap-align: center; scroll-snap-stop: always; }
 .year:disabled { color: color-mix(in srgb, var(--on-fill) 32%, transparent); }
 .year span { padding: 6px 18px; border-radius: 14px; font: 400 1rem/1.5 Sora, system-ui, sans-serif; font-variant-numeric: tabular-nums; transition: background-color 0.15s, color 0.15s; }
+.year.is-week span { padding: 6px 9px; font-size: 0.875rem; }
 .year[aria-current='date'] span { background: var(--today); }
 .year[aria-pressed='true'] span { background: var(--on-fill); color: var(--fill); }
 .week-page {

@@ -11,11 +11,10 @@ import {
 import { AppearancePicker, ItemIcon } from '../ui/AppearancePicker';
 import { appearanceOf, tint } from '../ui/appearance';
 import {
-  AddButton, ConfirmButton, GestureHint, EditorScreen, FormDialog, Icon, IconButton, InHeader, NameField, NumberField, ProgressBar, editOnClick,
+  AddButton, ConfirmButton, GestureHint, EditorScreen, Icon, IconButton, InHeader, NameField, NumberField, ProgressBar, editOnClick,
 } from '../ui/components';
-import { closeDialog } from '../ui/closeDialog';
 import { longDate, shortDate } from '../ui/format';
-import { DateField } from '../ui/DateField';
+import { EntryDialog } from '../ui/EntryDialog';
 import { useStore } from '../ui/hooks';
 import { SortableItem, SortableList } from '../ui/Sortable';
 import { YearStrip } from '../ui/YearStrip';
@@ -127,7 +126,7 @@ export function YearScreen({ today }: { today: DateStr }) {
           onClose={() => setEditing(null)}
         />
       )}
-      {openEntry && <EntryDialog {...openEntry} today={today} onClose={() => setOpenEntry(null)} />}
+      {openEntry && <GoalEntryDialog {...openEntry} today={today} onClose={() => setOpenEntry(null)} />}
     </>
   );
 }
@@ -207,42 +206,21 @@ function Counter(props: EntriesProps & { onRemove: (entry: YearGoalEntry) => voi
   );
 }
 
-/** Asks for the date and an optional note of a new tick, or changes an existing one. */
-function EntryDialog(props: { goal: YearGoal; entry: YearGoalEntry; today: DateStr; onClose: () => void }) {
+function GoalEntryDialog(props: { goal: YearGoal; entry: YearGoalEntry; today: DateStr; onClose: () => void }) {
   const { entry, today } = props;
   const { store } = useStore();
   const goal = store.getData().yearGoals.find((g) => g.id === props.goal.id) ?? props.goal;
   const [isNew] = useState(() => !goal.entries.some((e) => e.id === entry.id));
-  const [date, setDate] = useState(entry.date);
-  const [note, setNote] = useState(entry.note ?? '');
-  const range = entryDateRange(goal.year, today);
   return (
-    <FormDialog
+    <EntryDialog
       title={goal.title}
+      date={entry.date}
+      note={entry.note}
+      range={entryDateRange(goal.year, today)}
+      onSave={(date, note) => store.saveYearGoal(saveEntry(goal, { id: entry.id, date, note }, today))}
+      onRemove={isNew ? undefined : () => store.saveYearGoal(removeEntry(goal, entry.id))}
       onClose={props.onClose}
-      onSubmit={() => store.saveYearGoal(saveEntry(goal, { id: entry.id, date, note }, today))}
-      submitLabel={isNew ? 'Odznacz' : 'Zapisz'}
-      footer={!isNew && (
-        <button
-          type="button"
-          className="button danger"
-          onClick={(e) => {
-            store.saveYearGoal(removeEntry(goal, entry.id));
-            void closeDialog(e.currentTarget.closest('dialog'));
-          }}
-        >
-          Usuń odznaczenie
-        </button>
-      )}
-    >
-      {range && (
-        <DateField label="Data" value={date} min={range.min} max={range.max} onChange={(d) => d && setDate(d)} />
-      )}
-      <label className="field">
-        <span>Notatka (nieobowiązkowa)</span>
-        <textarea rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
-      </label>
-    </FormDialog>
+    />
   );
 }
 
@@ -308,7 +286,7 @@ function YearGoalDialog(props: { goal: YearGoal | null; year: number; today: Dat
         )}
       </EditorScreen>
       {goal && openEntry && (
-        <EntryDialog goal={goal} entry={openEntry} today={props.today} onClose={() => setOpenEntry(null)} />
+        <GoalEntryDialog goal={goal} entry={openEntry} today={props.today} onClose={() => setOpenEntry(null)} />
       )}
     </>
   );

@@ -68,7 +68,10 @@ export interface YearGoal {
 export interface Day {
   /** true = done, false = marked as failed, missing = not marked yet. */
   habits: Record<string, boolean>;
+  /** Number of ticks by goal. */
   weekly: Record<string, number>;
+  /** Notes of these ticks, in the same order, "" without one. Missing when no tick has a note. */
+  weeklyNotes?: Record<string, string[]>;
   note: string;
 }
 

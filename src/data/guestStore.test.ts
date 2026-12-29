@@ -40,6 +40,7 @@ describe('guest store', () => {
 
   it('deletes an item together with its ticks', () => {
     const store = createGuestStore(createSampleData('2026-12-24'));
+    store.saveDay('2026-12-24', { habits: {}, weekly: { gym: 1, running: 1 }, weeklyNotes: { gym: ['a'], running: ['b'] }, note: '' });
     store.deleteHabit('water');
     store.deleteWeeklyGoal('gym');
     store.deleteYearGoal('rysy');
@@ -51,5 +52,6 @@ describe('guest store', () => {
     expect(yearGoals.some((g) => g.id === 'rysy')).toBe(false);
     expect(Object.values(days).some((d) => 'water' in d.habits || 'gym' in d.weekly)).toBe(false);
     expect(Object.values(days).some((d) => 'reading' in d.habits)).toBe(true);
+    expect(days['2026-12-24']!.weeklyNotes).toEqual({ running: ['b'] });
   });
 });

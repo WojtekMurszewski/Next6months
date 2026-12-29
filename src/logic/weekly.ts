@@ -13,11 +13,28 @@ export function targetInWeek(goal: WeeklyGoal, weekStart: DateStr): number {
   return (goal.targets.filter((t) => t.from <= end).at(-1) ?? goal.targets[0])?.target ?? 1;
 }
 
-/** One date per tick, in order; the same date repeats for several ticks in a day. */
-export function ticksInWeek(days: Days, goalId: string, weekStart: DateStr): DateStr[] {
-  return weekDays(weekStart).flatMap((d) =>
-    Array<DateStr>(days[d]?.weekly[goalId] ?? 0).fill(d),
+export interface WeeklyTick {
+  date: DateStr;
+  /** Position among the goal's ticks on that day. */
+  index: number;
+  note: string;
+}
+
+/** Notes of all ticks of a goal on one day, so also their number. */
+const notesOn = (day: Day | undefined, goalId: string): string[] =>
+  Array.from({ length: day?.weekly[goalId] ?? 0 }, (_, i) => day?.weeklyNotes?.[goalId]?.[i] ?? '');
+
+export function ticksInWeek(days: Days, goalId: string, weekStart: DateStr): WeeklyTick[] {
+  return weekDays(weekStart).flatMap((date) =>
+    notesOn(days[date], goalId).map((note, index) => ({ date, index, note })),
   );
+}
+
+/** Dates that can be chosen for a tick in this week, or null in a future week. */
+export function tickRange(weekStart: DateStr, today: DateStr) {
+  if (today < weekStart) return null;
+  const end = addDays(weekStart, 6);
+  return { min: weekStart, max: today < end ? today : end };
 }
 
 /** 0–1; extra ticks never raise it above 1. */
@@ -60,16 +77,40 @@ export function archiveWeeklyGoal(goal: WeeklyGoal, today: DateStr, days: Days):
   return { ...goal, archivedFrom: hasTicks ? addDays(start, 7) : start };
 }
 
-/** Returns the day unchanged when the date is in the future. */
-export function changeTicks(
-  day: Day = EMPTY_DAY,
+function withNotes(day: Day, goalId: string, notes: string[]): Day {
+  const { [goalId]: _count, ...weekly } = day.weekly;
+  const { [goalId]: _notes, ...weeklyNotes } = day.weeklyNotes ?? {};
+  if (notes.length > 0) weekly[goalId] = notes.length;
+  if (notes.some((n) => n !== '')) weeklyNotes[goalId] = notes;
+  const { weeklyNotes: _all, ...rest } = day;
+  return { ...rest, weekly, ...(Object.keys(weeklyNotes).length > 0 && { weeklyNotes }) };
+}
+
+/**
+ * Adds a tick, or changes the given one, also to another date. Returns only the changed days;
+ * none when the new date is in the future or outside of the goal's weeks.
+ */
+export function saveTick(
+  days: Days,
   goal: WeeklyGoal,
-  delta: 1 | -1,
+  tick: WeeklyTick | null,
   date: DateStr,
+  note: string,
   today: DateStr,
-): Day {
-  if (!isEditable(date, today) || !isActiveInWeek(goal, weekStartOf(date))) return day;
-  const { [goal.id]: current = 0, ...rest } = day.weekly;
-  const next = Math.max(0, current + delta);
-  return { ...day, weekly: next === 0 ? rest : { ...rest, [goal.id]: next } };
+): Days {
+  if (!isEditable(date, today) || !isActiveInWeek(goal, weekStartOf(date))) return {};
+  const day = days[date] ?? EMPTY_DAY;
+  const notes = notesOn(day, goal.id);
+  if (tick?.date === date) return { [date]: withNotes(day, goal.id, notes.map((n, i) => (i === tick.index ? note.trim() : n))) };
+  return {
+    ...(tick && removeTick(days, goal, tick)),
+    [date]: withNotes(day, goal.id, [...notes, note.trim()]),
+  };
+}
+
+/** Returns the changed day. */
+export function removeTick(days: Days, goal: WeeklyGoal, tick: WeeklyTick): Days {
+  const day = days[tick.date] ?? EMPTY_DAY;
+  const notes = notesOn(day, goal.id).filter((_, i) => i !== tick.index);
+  return { [tick.date]: withNotes(day, goal.id, notes) };
 }

@@ -20,7 +20,7 @@ Interfejs po polsku. Ze mną rozmawiaj po polsku; kod i nazwy w kodzie po angiel
 - Dolny pasek: Rok, Dziś, Tydzień, Podsumowanie. Start zawsze na "Dziś".
 - Przesunięcie palcem w bok po treści ekranu przechodzi do sąsiedniej zakładki; cały ekran z nagłówkiem idzie za palcem, obok od razu widać sąsiedni, a za krótki ruch go cofa. Nagłówek ma własne przesuwanie (tygodnie, lata), a przytrzymanie zadania nadal zmienia kolejność.
 - Prawy górny róg: ikona ustawień (zębatka).
-- Nagłówek ekranu to jeden blok w kolorze aplikacji; na „Dziś” i „Tydzień” razem z paskiem dni, na „Rok” z paskiem lat. Na środku nazwa aplikacji czcionką Righteous (plik w projekcie), po lewej płomyk z serią dni, po prawej zębatka. Nazwę ekranu pokazuje tylko dolny pasek.
+- Nagłówek ekranu to jeden blok w kolorze aplikacji; na „Dziś” razem z paskiem dni, na „Tydzień” z paskiem tygodni, na „Rok” z paskiem lat. Na środku nazwa aplikacji czcionką Righteous (plik w projekcie), po lewej płomyk z serią dni, po prawej zębatka. Nazwę ekranu pokazuje tylko dolny pasek.
 - Logo: biała cyfra 6 czcionką Righteous na czarnym tle, bez dodatków (`public/favicon.svg`, ikony na telefon w `public/icons`).
 - Ekran ładowania: pulsująca nazwa aplikacji na środku, bez innych napisów, na tle w kolorze aplikacji; znika płynnie, gdy tylko dane są gotowe, bez sztucznego wydłużania. Kolor właściciela jest w tym celu zapamiętany także na urządzeniu; przy pierwszym uruchomieniu, po wylogowaniu i u gościa jest zielony.
 - Cele dotykowe min. 44 px.
@@ -64,9 +64,9 @@ Interfejs po polsku. Ze mną rozmawiaj po polsku; kod i nazwy w kodzie po angiel
 ### Tydzień
 - Cele "X razy w tygodniu" (np. siłownia 4, bieganie 3), X pól do odznaczenia.
 - Cele tygodniowe też mają „Od kiedy” i „Do kiedy”, na tych samych zasadach co nawyki, ale zawsze całymi tygodniami: wybrany dzień oznacza jego poniedziałek albo niedzielę.
-- Można odznaczyć kilka razy, także tego samego dnia. Każde odznaczenie ma datę.
+- Można odznaczyć kilka razy, także tego samego dnia. Dotknięcie pola otwiera takie samo okno jak w „Rok”: data (dzień z tego tygodnia, domyślnie dziś, w minionym tygodniu niedziela) i nieobowiązkowa notatka; zapisuje dopiero „Odznacz”. Dotknięcie odznaczonego pola pozwala zmienić datę i notatkę albo usunąć.
 - Pasek postępu przy każdym celu i jeden dla całego tygodnia. Nadwyżka nie podnosi postępu ponad 100%.
-- Tydzień od poniedziałku. Na górze taki sam przesuwany pasek dni; tu przesunięcie zmienia cały tydzień. Przyszły tydzień pokazuje cele bez możliwości odznaczania.
+- Tydzień od poniedziałku. Na górze pasek całych tygodni („21–27.12”), taki jak pasek lat: wybrany na środku, sąsiednie przyciemnione; zmiana przesunięciem, dotknięciem albo strzałką. Przyszły tydzień pokazuje cele bez możliwości odznaczania.
 
 ### Rok
 - Cele na rok kalendarzowy, wybór roku w nagłówku, paskiem jak w kalendarzu: wybrany rok na środku, sąsiednie przyciemnione; zmiana przesunięciem, dotknięciem roku albo strzałką. Start zawsze na bieżącym roku, wstecz do pierwszego roku z celami, do przodu 5 lat.
@@ -77,11 +77,11 @@ Interfejs po polsku. Ze mną rozmawiaj po polsku; kod i nazwy w kodzie po angiel
 ### Podsumowanie
 - Wybór miesiąca. Siatka kratek dla wszystkich nawyków albo jednego.
 - Procent wykonania, obecna i najdłuższa seria, porównanie z poprzednim miesiącem, postęp celów rocznych.
-- "Pobierz raport": obraz PNG miesiąca (nazwa, kratki, statystyki, cele tygodniowe i roczne). Bez treści notatek, także tych przy celach rocznych.
+- "Pobierz raport": obraz PNG miesiąca (nazwa, kratki, statystyki, cele tygodniowe i roczne). Bez treści notatek, także tych przy celach tygodniowych i rocznych.
 
 ## Zasady (pokryj testami)
 - Daty jako lokalne "YYYY-MM-DD". Nie używaj toISOString() do wyznaczania dnia.
-- Edycja (nawyki, cele tygodniowe, notatki): dziś i wczoraj od razu. Starsze dni, bez limitu wstecz, po potwierdzeniu; pytanie raz na dzień, do czasu wyjścia z niego. Przyszłe można oglądać, ale nie zmieniać.
+- Edycja (nawyki, notatki dnia): dziś i wczoraj od razu. Starsze dni, bez limitu wstecz, po potwierdzeniu; pytanie raz na dzień, do czasu wyjścia z niego. Przyszłe można oglądać, ale nie zmieniać. Przy celach tygodniowych i rocznych potwierdzeniem jest samo okno odznaczenia.
 - Kolejność nawyków, celów tygodniowych i rocznych zmienia się przez przytrzymanie i przeciągnięcie. Kolejność nawyków jest wspólna dla wszystkich dni.
 - Ukończone cele roczne są na dole, pod napisem „Ukończone” na środku linii; karty są takie same jak trwające, tylko z szarą nazwą. Po cofnięciu odznaczenia wracają na swoje miejsce.
 - Data sukcesu celu rocznego: dowolna w roku celu, nie późniejsza niż dziś.
@@ -101,7 +101,7 @@ Interfejs po polsku. Ze mną rozmawiaj po polsku; kod i nazwy w kodzie po angiel
 - users/{uid}/habits/{id}: name, icon?, color?, order?, schedule (historia z datą obowiązywania), activeFrom, archivedFrom?
 - users/{uid}/weeklyGoals/{id}: name, icon?, color?, order?, targets (historia z datą), activeFrom, archivedFrom?
 - users/{uid}/yearGoals/{id}: year, title, icon?, color?, order?, target, entries [{id, date, note?}]
-- users/{uid}/days/{YYYY-MM-DD}: habits {habitId: true albo false (nie udało się)}, weekly {goalId: liczba}, note
+- users/{uid}/days/{YYYY-MM-DD}: habits {habitId: true albo false (nie udało się)}, weekly {goalId: liczba}, weeklyNotes? {goalId: [notatka każdego odznaczenia]}, note
 - users/{uid}/settings/palette: colors ["#rrggbb"] (brak dokumentu = paleta domyślna)
 - users/{uid}/settings/appearance: accent, nazwa koloru albo "#rrggbb" (brak = zielony)
 - color w zadaniach: "#rrggbb"; starsze wpisy mogą mieć nazwę koloru (np. "blue")

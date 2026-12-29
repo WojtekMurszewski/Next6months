@@ -18,8 +18,6 @@ const NEARBY = 3;
 export function WeekStrip(props: {
   /** First day of the current week; the strip is centred on it. */
   thisWeek: DateStr;
-  /** Called once the strip has stopped on another week. */
-  onChange?: (weekStart: DateStr) => void;
   renderDay: (date: DateStr) => ReactNode;
 }) {
   const startOf = (week: number) => addDays(props.thisWeek, (week - REACH) * 7);
@@ -27,7 +25,6 @@ export function WeekStrip(props: {
     count: COUNT,
     start: REACH,
     visible: 1,
-    onSettle: (week) => props.onChange?.(startOf(week)),
   });
   const first = center - NEARBY;
   return (

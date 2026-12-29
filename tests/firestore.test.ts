@@ -110,6 +110,11 @@ describe('firestore store', () => {
     await vi.waitFor(() => expect(phone.getData().days['2026-12-23']?.habits).toEqual({ a: true, b: true }));
     phone.saveDay('2026-12-23', { habits: { b: true }, weekly: {}, note: 'x' });
     await vi.waitFor(async () => expect((await read(path))?.habits).toEqual({ b: true }));
+    // Notes of weekly goals are lists; those of another goal stay.
+    phone.saveDay('2026-12-23', { habits: { b: true }, weekly: { g: 2, r: 1 }, weeklyNotes: { g: ['', 'x'], r: ['y'] }, note: 'x' });
+    await vi.waitFor(async () => expect((await read(path))?.weeklyNotes).toEqual({ g: ['', 'x'], r: ['y'] }));
+    phone.saveDay('2026-12-23', { habits: { b: true }, weekly: { g: 1, r: 1 }, weeklyNotes: { r: ['y'] }, note: 'x' });
+    await vi.waitFor(async () => expect(await read(path)).toMatchObject({ weekly: { g: 1, r: 1 }, weeklyNotes: { r: ['y'] } }));
     phone.close();
     laptop.close();
   });
@@ -118,12 +123,12 @@ describe('firestore store', () => {
     const store = await open(as('owner'));
     store.saveHabit(createHabit('h', 'h', [0], '2026-12-01'));
     store.saveWeeklyGoal(createWeeklyGoal('g', 'g', 1, '2026-12-01'));
-    store.saveDay('2026-12-23', { habits: { h: true, other: true }, weekly: { g: 1 }, note: 'n' });
+    store.saveDay('2026-12-23', { habits: { h: true, other: true }, weekly: { g: 1 }, weeklyNotes: { g: ['x'] }, note: 'n' });
     store.deleteHabit('h');
     store.deleteWeeklyGoal('g');
     expect(store.getData()).toMatchObject({ habits: [], weeklyGoals: [] });
     await vi.waitFor(async () =>
-      expect(await read('users/owner/days/2026-12-23')).toEqual({ habits: { other: true }, weekly: {}, note: 'n' }),
+      expect(await read('users/owner/days/2026-12-23')).toEqual({ habits: { other: true }, weekly: {}, weeklyNotes: {}, note: 'n' }),
     );
     expect(await read('users/owner/habits/h')).toBeUndefined();
     expect(await read('users/owner/weeklyGoals/g')).toBeUndefined();

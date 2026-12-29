@@ -1,25 +1,25 @@
 import { useState } from 'react';
 import { datesWithTicks } from '../data/memory';
 import { newId } from '../data/store';
-import { addDays, isEditable, weekStartOf, weekdayOf } from '../logic/dates';
+import { addDays, weekStartOf, weekdayOf } from '../logic/dates';
 import { reorder } from '../logic/order';
 import { changeEnd } from '../logic/period';
-import type { DateStr, WeeklyGoal } from '../logic/types';
+import type { DateStr, Days, WeeklyGoal } from '../logic/types';
 import {
-  archiveWeeklyGoal, changeTarget, changeTicks, createWeeklyGoal, isActiveInWeek, progress, targetInWeek,
-  ticksInWeek, weekProgress,
+  archiveWeeklyGoal, changeTarget, createWeeklyGoal, isActiveInWeek, progress, removeTick, saveTick, targetInWeek,
+  tickRange, ticksInWeek, weekProgress, type WeeklyTick,
 } from '../logic/weekly';
 import { AppearancePicker, IconTile } from '../ui/AppearancePicker';
 import { appearanceOf, tint } from '../ui/appearance';
 import {
   AddButton, ConfirmButton, EditorScreen, GestureHint, InHeader, Icon, NameField, NumberField, ProgressBar,
 } from '../ui/components';
-import { WEEKDAYS, dayNumber, dayTitle, longDate, percent } from '../ui/format';
+import { WEEKDAYS, dayTitle, longDate, percent } from '../ui/format';
+import { EntryDialog } from '../ui/EntryDialog';
 import { useStore } from '../ui/hooks';
 import { PeriodFields, periodOf } from '../ui/PeriodFields';
 import { SortableItem, SortableList } from '../ui/Sortable';
-import { WeekStrip } from '../ui/WeekStrip';
-import { useOldDayGuard } from '../ui/useOldDayGuard';
+import { WeekRangeStrip } from '../ui/WeekRangeStrip';
 
 const MAX_WEEKLY_TARGET = 21;
 
@@ -27,65 +27,27 @@ export function WeekScreen({ today }: { today: DateStr }) {
   const { store, data } = useStore();
   const thisWeek = weekStartOf(today);
   const [weekStart, setWeekStart] = useState(thisWeek);
-  const [pickedDate, setPickedDate] = useState<DateStr | null>(null);
   const [editing, setEditing] = useState<WeeklyGoal | 'new' | null>(null);
+  /** The open window: a tick to change, or null for a new one. */
+  const [ticking, setTicking] = useState<{ goal: WeeklyGoal; tick: WeeklyTick | null } | null>(null);
 
   const isThisWeek = weekStart === thisWeek;
-  const isFutureWeek = weekStart > thisWeek;
-  const oldDay = useOldDayGuard(today);
-  // Today in the current week, Sunday in earlier ones, unless the user picks another day.
-  const date = pickedDate ?? (isThisWeek ? today : addDays(weekStart, 6));
+  const range = tickRange(weekStart, today);
   const goals = data.weeklyGoals.filter((g) => isActiveInWeek(g, weekStart));
   const total = weekProgress(goals, data.days, weekStart);
 
-  const change = (goal: WeeklyGoal, delta: 1 | -1, on: DateStr) =>
-    oldDay.guard(on, () =>
-      store.saveDay(on, changeTicks(store.getData().days[on], goal, delta, on, today)),
-    );
-  const pickDate = (d: DateStr) => {
-    if (d !== date) oldDay.reset();
-    setPickedDate(d);
-  };
-  const showWeek = (start: DateStr) => {
-    oldDay.reset();
-    setPickedDate(null);
-    setWeekStart(start);
+  const saveDays = (days: Days) => {
+    for (const [date, day] of Object.entries(days)) store.saveDay(date, day);
   };
 
   return (
     <>
       <InHeader>
-        <WeekStrip
-          thisWeek={thisWeek}
-          onChange={showWeek}
-          renderDay={(d) => (
-            <button
-              key={d}
-              type="button"
-              className="day"
-              aria-current={d === today ? 'date' : undefined}
-              aria-pressed={d === date && !isFutureWeek}
-              aria-label={dayTitle(d)}
-              disabled={!isEditable(d, today)}
-              onClick={() => pickDate(d)}
-            >
-              <span className="day-name">{WEEKDAYS[weekdayOf(d)]}</span>
-              <span className="day-number">{dayNumber(d)}</span>
-            </button>
-          )}
-        />
+        <WeekRangeStrip thisWeek={thisWeek} onChange={setWeekStart} />
       </InHeader>
-      {goals.length > 0 && (
-        <p className="hint">
-          {isFutureWeek
-            ? 'To plan na ten tydzień. Odznaczysz go, gdy nadejdzie.'
-            : `Odznaczam dla dnia: ${date === today ? 'dziś' : dayTitle(date).toLowerCase()}`}
-        </p>
+      {goals.length > 0 && range === null && (
+        <p className="hint">To plan na ten tydzień. Odznaczysz go, gdy nadejdzie.</p>
       )}
-      {goals.length > 0 && !isFutureWeek && oldDay.isLocked(date) && (
-        <p className="hint">Starszy dzień: przed zmianą aplikacja poprosi o potwierdzenie.</p>
-      )}
-
       {goals.length > 0 && (
         <section className="week-total">
           <div className="section-head">
@@ -126,16 +88,16 @@ export function WeekScreen({ today }: { today: DateStr }) {
               </div>
               <ProgressBar ratio={progress(ticks.length, target)} label={`Postęp: ${goal.name}`} />
               <div className="boxes">
-                {ticks.map((on, i) => (
+                {ticks.map((tick, i) => (
                   <button
                     key={i}
                     type="button"
                     className={i < target ? 'box is-done' : 'box is-done is-extra'}
-                    aria-label={`Cofnij odznaczenie: ${goal.name}, ${dayTitle(on)}`}
-                    onClick={() => change(goal, -1, on)}
+                    aria-label={`${goal.name}, ${dayTitle(tick.date)}${tick.note ? `, ${tick.note}` : ''}. Zmień lub usuń`}
+                    onClick={() => setTicking({ goal, tick })}
                   >
                     <Icon name="check" />
-                    <small>{WEEKDAYS[weekdayOf(on)]}</small>
+                    <small>{WEEKDAYS[weekdayOf(tick.date)]}</small>
                   </button>
                 ))}
                 {Array.from({ length: missing }, (_, i) => (
@@ -144,8 +106,8 @@ export function WeekScreen({ today }: { today: DateStr }) {
                     type="button"
                     className="box"
                     aria-label={`Odznacz: ${goal.name}`}
-                    disabled={isFutureWeek}
-                    onClick={() => change(goal, 1, date)}
+                    disabled={range === null}
+                    onClick={() => setTicking({ goal, tick: null })}
                   />
                 ))}
                 {missing === 0 && (
@@ -153,7 +115,7 @@ export function WeekScreen({ today }: { today: DateStr }) {
                     type="button"
                     className="box is-add"
                     aria-label={`Dodatkowe odznaczenie: ${goal.name}`}
-                    onClick={() => change(goal, 1, date)}
+                    onClick={() => setTicking({ goal, tick: null })}
                   >
                     <Icon name="plus" />
                   </button>
@@ -166,7 +128,22 @@ export function WeekScreen({ today }: { today: DateStr }) {
       {isThisWeek && goals.length > 0 && store.isGuest && <GestureHint />}
       {isThisWeek && <AddButton label="Dodaj cel tygodniowy" onClick={() => setEditing('new')} />}
 
-      {oldDay.dialog}
+      {ticking && range && (
+        <EntryDialog
+          title={ticking.goal.name}
+          date={ticking.tick?.date ?? range.max}
+          note={ticking.tick?.note}
+          range={range}
+          rangeNote="Można wybrać dzień z tego tygodnia, nie późniejszy niż dziś."
+          onSave={(date, note) =>
+            saveDays(saveTick(store.getData().days, ticking.goal, ticking.tick, date, note, today))
+          }
+          onRemove={
+            ticking.tick ? () => saveDays(removeTick(store.getData().days, ticking.goal, ticking.tick!)) : undefined
+          }
+          onClose={() => setTicking(null)}
+        />
+      )}
       {editing && (
         <WeeklyGoalDialog
           goal={editing === 'new' ? null : editing}
