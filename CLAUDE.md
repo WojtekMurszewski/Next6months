@@ -20,7 +20,7 @@ Interfejs po polsku. Ze mną rozmawiaj po polsku; kod i nazwy w kodzie po angiel
 
 ## Wygląd
 - Najpierw telefon (szerokość 360–430 px, Android). Na szerszym ekranie wyśrodkowana kolumna.
-- Dolny pasek: Rok, Miesiąc, Dziś, Tydzień, Podsumowanie. Start zawsze na "Dziś". Zawsze czarny, niezależnie od koloru i trybu, prosty (bez zaokrągleń i linii) i niski (52 px), na komputerze szerokości kolumny; wybrana zakładka jest biała, z szarym tłem pod ikoną.
+- Dolny pasek: Rok, Miesiąc, Dziś, Tydzień, Podsumowanie. Start zawsze na "Dziś". Zawsze czarny, niezależnie od koloru i trybu, prosty (bez zaokrągleń i linii) i niski (52 px), z zakładkami równej szerokości („Dziś” dokładnie na środku), na komputerze szerokości kolumny; wybrana zakładka jest biała, z szarym tłem pod ikoną.
 - Przesunięcie palcem w bok po treści ekranu przechodzi do sąsiedniej zakładki; kolorowy blok z nazwą, płomykiem i zębatką stoi w miejscu, a za palcem idzie jego pasek i treść pod nim; obok od razu widać sąsiedni ekran, a za krótki ruch go cofa. Gdy ekran jest przewinięty w dół, sąsiedni wjeżdża razem z nagłówkiem. Nagłówek ma własne przesuwanie (dni, tygodnie, miesiące, lata), a przytrzymanie zadania nadal zmienia kolejność.
 - Prawy górny róg: ikona ustawień (zębatka).
 - Nagłówek ekranu to jeden blok w kolorze aplikacji; tej samej wysokości na każdym ekranie, razem z paskiem: na „Dziś” dni, na „Tydzień” tygodni, na „Rok” lat, na „Miesiąc” i „Podsumowanie” miesięcy. Na środku nazwa aplikacji czcionką Righteous (plik w projekcie), po lewej płomyk z serią dni, po prawej zębatka. Nazwę ekranu pokazuje tylko dolny pasek.
