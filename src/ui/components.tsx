@@ -104,7 +104,7 @@ export function FormDialog(props: {
   onSubmit: () => void;
   canSubmit?: boolean;
   submitLabel?: string;
-  children: ReactNode;
+  children?: ReactNode;
   footer?: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);

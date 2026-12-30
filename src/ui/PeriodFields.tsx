@@ -50,8 +50,8 @@ export function PeriodFields(props: {
       {start < saved.start && start < today && (
         <p className="hint">
           {weekly
-            ? 'Wcześniejsze tygodnie bez odznaczeń będą miały 0%.'
-            : 'Wcześniejsze dni bez odznaczenia będą liczone jako niezrobione.'}
+            ? 'Minione tygodnie bez odznaczeń będą miały 0%.'
+            : 'Minione dni bez odznaczenia będą liczone jako niezrobione.'}
         </p>
       )}
       {saved.end && saved.end < today && (!end || end > saved.end) && (

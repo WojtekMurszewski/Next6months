@@ -7,7 +7,7 @@ import {
   type DayStatus,
 } from '../logic/habits';
 import { reorder } from '../logic/order';
-import { changeEnd } from '../logic/period';
+import { MIN_START, changeEnd } from '../logic/period';
 import type { DateStr, Habit } from '../logic/types';
 import { AppearancePicker, IconTile } from '../ui/AppearancePicker';
 import { appearanceOf, tint } from '../ui/appearance';
@@ -45,7 +45,7 @@ export function TodayScreen({ today, startDay = today }: { today: DateStr; start
     ? data.habits.filter((h) => !planned.includes(h) && (!h.archivedFrom || h.archivedFrom > today))
     : [];
 
-  const emptyCaption = data.habits.length === 0 && selected >= today
+  const emptyCaption = data.habits.length === 0
     ? 'Kot śpi, bo nie ma co robić.\nDodaj pierwszy nawyk do śledzenia!'
     : undefined;
 
@@ -94,9 +94,6 @@ export function TodayScreen({ today, startDay = today }: { today: DateStr; start
       <section className="day-habits">
         {/* The strip above already shows the day; this is for screen readers. */}
         <h2 className="visually-hidden">{isToday ? 'Nawyki na dziś' : dayTitle(selected)}</h2>
-        {locked && (
-          <button type="button" className="link" onClick={() => oldDay.guard(selected, () => {})}>Odblokuj</button>
-        )}
         {planned.length === 0 && <Cat pose="today" caption={emptyCaption} />}
         <SortableList
           ids={planned.map((h) => h.id)}
@@ -174,7 +171,7 @@ export function TodayScreen({ today, startDay = today }: { today: DateStr; start
             </ul>
           </>
         )}
-        {(isToday || isFuture) && <AddButton label="Dodaj nawyk" onClick={() => setEditing('new')} />}
+        <AddButton label="Dodaj nawyk" onClick={() => setEditing('new')} />
       </section>
 
       {!isFuture && (
@@ -195,7 +192,7 @@ export function TodayScreen({ today, startDay = today }: { today: DateStr; start
         <HabitDialog
           habit={editing === 'new' ? null : editing}
           today={today}
-          defaultStart={isFuture ? selected : today}
+          defaultStart={selected}
           onClose={() => setEditing(null)}
         />
       )}
@@ -214,8 +211,9 @@ function HabitDialog(props: { habit: Habit | null; today: DateStr; defaultStart:
   const [name, setName] = useState(habit?.name ?? '');
   const [days, setDays] = useState(initialDays);
   const [look, setLook] = useState(() => appearanceOf(habit, 'habit'));
-  const [saved] = useState(() => periodOf(habit, props.defaultStart));
-  const [period, setPeriod] = useState(saved);
+  const [saved] = useState(() => periodOf(habit, today));
+  // A new habit starts on the day being looked at; for an earlier one the warning is shown at once.
+  const [period, setPeriod] = useState(() => (habit ? saved : periodOf(null, props.defaultStart < MIN_START ? MIN_START : props.defaultStart)));
   const tickDates = habit ? datesWithTicks(data.days, 'habits', habit.id) : [];
   const markedToday = habit !== null && isMarked(data.days, habit.id, today);
 

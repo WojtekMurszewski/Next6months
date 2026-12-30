@@ -30,9 +30,7 @@ export function useOldDayGuard(today: DateStr) {
           pending.action();
         }}
         onClose={() => setPending(null)}
-      >
-        <p>To starszy dzień. Po potwierdzeniu możesz go zmieniać, dopóki z niego nie wyjdziesz.</p>
-      </FormDialog>
+      />
     ),
   };
 }
