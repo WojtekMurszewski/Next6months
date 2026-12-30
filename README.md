@@ -8,16 +8,22 @@ Mobilna aplikacja do celów rocznych, miesięcznych i tygodniowych, codziennych 
 |---|---|---|---|---|
 | ![Nawyki na wybrany dzień](docs/today.png) | ![Cele tygodniowe z postępem](docs/week.png) | ![Cele miesięczne](docs/month.png) | ![Cele roczne](docs/year.png) | ![Podsumowanie miesiąca](docs/summary.png) |
 
+| Kalendarz | Odznaczenie celu rocznego |
+|---|---|
+| <img src="docs/calendar.png" width="200" alt="Kalendarz z procentem zrobionych nawyków"> | <img src="docs/celebration.png" width="200" alt="Kot z podpisem i konfetti"> |
+
 Zrzuty pochodzą z trybu gościa i pokazują przykładowe dane.
 
 ## Co potrafi
 
-- **Dziś:** nawyki codzienne lub w wybrane dni tygodnia, oznaczane jako zrobione albo nieudane, i notatka do dnia.
+- **Dziś:** nawyki codzienne lub w wybrane dni tygodnia, oznaczane jako zrobione albo nieudane, i notatka do dnia. Nawyk można zacząć wstecz albo zaplanować na później.
 - **Tydzień:** cele w rodzaju „siłownia 4 razy w tygodniu”, z datą i notatką każdego odznaczenia.
 - **Miesiąc:** mniejsze cele na jeden miesiąc, np. „ugotować 4 nowe dania”.
-- **Rok:** cele z liczbą powtórzeń od 1 do 100, np. „przeczytać 6 książek”.
+- **Rok:** cele z liczbą powtórzeń od 1 do 100, np. „przeczytać 6 książek”. Każde odznaczenie świętuje kot z podpisem, a ukończenie celu kot na całym ekranie.
+- **Kalendarz:** procent zrobionych nawyków każdego dnia. Otwiera go płomyk z serią dni albo przeciągnięcie nagłówka „Dziś” w dół.
 - **Podsumowanie:** wykonanie w miesiącu, serie, porównanie z poprzednim miesiącem i raport PNG za miesiąc, kwartał lub rok. Raport powstaje na urządzeniu.
 - **Wygląd:** ikona i kolor każdego zadania, kolor aplikacji, tryb jasny i ciemny.
+- **Blokada odciskiem palca:** do włączenia w ustawieniach po zalogowaniu, osobno na każdym urządzeniu. Chroni przed zaglądaniem do aplikacji na odblokowanym telefonie, ale nie szyfruje danych.
 - **Tryb gościa:** wszystko można wypróbować na przykładowych danych. Nic się nie zapisuje.
 
 ## Technologia
@@ -27,6 +33,7 @@ React, TypeScript, Vite, Firebase (logowanie Google, Cloud Firestore, Hosting), 
 - Aplikacja jest prywatna: dane zapisuje tylko właściciel z listy `allowed`. Pilnują tego [reguły Firestore](firestore.rules), a nie sam interfejs. Reguły mają testy w emulatorze.
 - Logika dat, serii i postępu jest w [src/logic](src/logic), oddzielona od interfejsu i pokryta testami. Dni to lokalne daty „RRRR-MM-DD”, więc strefa czasowa ich nie przesuwa.
 - Gość i właściciel używają tego samego interfejsu danych, [DataStore](src/data/store.ts). Dane gościa są tylko w pamięci.
+- Blokada korzysta z WebAuthn. Odcisk albo PIN sprawdza telefon, a aplikacja zapamiętuje tylko identyfikator klucza.
 - Nowa wersja pobiera się w tle i włącza przy następnym uruchomieniu.
 
 ## Uruchomienie
@@ -61,4 +68,4 @@ Bez dalszej konfiguracji działa tryb gościa.
 
 ## Licencje
 
-Czcionki Righteous i Sora są na licencji SIL Open Font License, jej teksty są w [src/fonts](src/fonts). Ikony pochodzą z biblioteki Lucide (licencja ISC).
+Czcionki Righteous i Sora są na licencji SIL Open Font License, jej teksty są w [src/fonts](src/fonts). Ikony pochodzą z biblioteki Lucide (licencja ISC). Zdjęcia kotów są na licencji CC0 albo w domenie publicznej, ich źródła są w [src/cats/SOURCES.md](src/cats/SOURCES.md). Rysunkowy kot jest własny.

@@ -4,8 +4,9 @@ Mobilna aplikacja (PWA) do celów rocznych, miesięcznych i tygodniowych, nawyk�
 Interfejs po polsku. Ze mną rozmawiaj po polsku; kod i nazwy w kodzie po angielsku.
 
 ## Jak pracujemy
-- Buduj etapami (lista na końcu). Przed każdym etapem pokaż krótki plan i poczekaj na akceptację.
-- Po etapie uruchom testy i build, napisz, jak sprawdzić efekt na telefonie, i zaproponuj commit.
+- Przed każdą większą zmianą pokaż krótki plan i poczekaj na akceptację. Małe, konkretne poprawki rób od razu.
+- Po zmianie uruchom testy i build, napisz, jak sprawdzić efekt, i zaproponuj commit (razem z wysłaniem na GitHuba). Publikacja to osobna zgoda.
+- Po zmianie działania lub wyglądu popraw ten plik, a gdy trzeba, także README i zrzuty w `docs` (z trybu gościa).
 - Nie dodawaj funkcji spoza tego pliku bez pytania.
 - Prowadź mnie krok po kroku przez czynności w konsoli Firebase i na GitHubie.
 
@@ -15,11 +16,11 @@ Interfejs po polsku. Ze mną rozmawiaj po polsku; kod i nazwy w kodzie po angiel
 - vite-plugin-pwa; trwała pamięć lokalna Firestore (offline)
 - Nowa wersja pobiera się w tle i włącza przy następnym uruchomieniu, jeszcze pod ekranem ładowania; nigdy nie odświeża otwartej aplikacji.
 - Publikacja: `npm run deploy` (tylko hosting), zawsze po mojej zgodzie. Projekt Firebase jest w `.firebaserc`, którego nie ma w repozytorium.
-- Vitest dla logiki dat, postępu i serii
+- Vitest dla logiki w `src/logic` (daty, postęp, serie, raport, blokada)
 
 ## Wygląd
 - Najpierw telefon (szerokość 360–430 px, Android). Na szerszym ekranie wyśrodkowana kolumna.
-- Dolny pasek: Rok, Miesiąc, Dziś, Tydzień, Podsumowanie. Start zawsze na "Dziś". Zawsze czarny, niezależnie od koloru i trybu, prosty (bez zaokrągleń i linii), na komputerze szerokości kolumny; wybrana zakładka jest biała, z szarym tłem pod ikoną.
+- Dolny pasek: Rok, Miesiąc, Dziś, Tydzień, Podsumowanie. Start zawsze na "Dziś". Zawsze czarny, niezależnie od koloru i trybu, prosty (bez zaokrągleń i linii) i niski (52 px), na komputerze szerokości kolumny; wybrana zakładka jest biała, z szarym tłem pod ikoną.
 - Przesunięcie palcem w bok po treści ekranu przechodzi do sąsiedniej zakładki; kolorowy blok z nazwą, płomykiem i zębatką stoi w miejscu, a za palcem idzie jego pasek i treść pod nim; obok od razu widać sąsiedni ekran, a za krótki ruch go cofa. Gdy ekran jest przewinięty w dół, sąsiedni wjeżdża razem z nagłówkiem. Nagłówek ma własne przesuwanie (dni, tygodnie, miesiące, lata), a przytrzymanie zadania nadal zmienia kolejność.
 - Prawy górny róg: ikona ustawień (zębatka).
 - Nagłówek ekranu to jeden blok w kolorze aplikacji; tej samej wysokości na każdym ekranie, razem z paskiem: na „Dziś” dni, na „Tydzień” tygodni, na „Rok” lat, na „Miesiąc” i „Podsumowanie” miesięcy. Na środku nazwa aplikacji czcionką Righteous (plik w projekcie), po lewej płomyk z serią dni, po prawej zębatka. Nazwę ekranu pokazuje tylko dolny pasek.
@@ -34,7 +35,7 @@ Interfejs po polsku. Ze mną rozmawiaj po polsku; kod i nazwy w kodzie po angiel
 - Kolor aplikacji: gotowe, jasne i łagodne kolory (biały, czarny, szary, beżowy, zielony, czerwony, niebieski, fioletowy; domyślnie zielony) albo własny z panelu wyboru koloru, bez pokazywania numeru koloru. Zapis na koncie właściciela, u gościa się nie zapisuje. Zmienia nagłówek, przyciski, zaznaczenia, pasek dni i pasek całego tygodnia. Nie zmienia dolnego paska, kolorów zadań, czerwonego „Usuń” ani banera gościa. Tło pod nagłówkiem jest neutralne szare.
 - Tryb: jasny, ciemny albo jak w telefonie (domyślnie). Zapis osobno na każdym urządzeniu.
 - Konto: adres e-mail i „Wyloguj” z potwierdzeniem; gość ma „Wyjdź z trybu gościa”.
-- Do dodania po etapie 3: kopia danych do pliku.
+- Blokada odciskiem palca: przełącznik, tylko u właściciela, osobno na każdym urządzeniu (domyślnie wyłączona); wyłączenie też wymaga odcisku. Pyta przy każdym uruchomieniu i po powrocie po co najmniej minucie: ekran jak przy ładowaniu, „Odblokuj” i „Wyloguj”. Otwarte okna i wpisany tekst zostają pod spodem. Sprawdza telefon (WebAuthn), także swoim PIN-em, bez internetu; na urządzeniu zapisany jest tylko identyfikator klucza. Wylogowanie ją wyłącza. Chroni przed kimś z odblokowanym telefonem w ręku, nie szyfruje danych.
 
 ### Ikony i kolory
 - Nawyk, cel tygodniowy, miesięczny i roczny mają ikonę (ok. 30 do wyboru) i dowolny kolor, wybierane przy dodawaniu i edycji.
@@ -58,7 +59,7 @@ Interfejs po polsku. Ze mną rozmawiaj po polsku; kod i nazwy w kodzie po angiel
 
 ### Napisy
 - Jak najmniej: bez zdań opisujących to, co i tak widać. Pusty ekran to kot z krótkim podpisem czcionką Sora, na środku wolnego miejsca, a tuż nad dolnym paskiem przycisk z plusem (na „Dziś” nad notatką).
-- Kot (`src/ui/Cat.tsx`, własny rysunek) jest wszędzie ten sam, złożony ze wspólnych części, tylko w innej pozie: Rok – patrzy w gwiazdę i macha ogonem, „O czym marzysz w tym roku?”; Miesiąc – trąca łapką kartkę z kalendarza, „Co chcesz zrobić w tym miesiącu?”; Tydzień – leży na plecach i rusza łapką, „Siłownia? Bieganie? Ustal rytm tygodnia.”; Dziś (każdy dzień bez nawyków) – śpi w kłębku, „Zzz” się unosi, „Kot śpi, bo nie ma co robić.”, a gdy nie ma jeszcze żadnego nawyku i można go dodać, w drugiej linii „Dodaj pierwszy nawyk do śledzenia!”; Podsumowanie – detektyw z lupą, „Kot szukał, ale nie ma jeszcze danych do raportu.” Animacje są spokojne, stoją na niewidocznych zakładkach i przy wyłączonych animacjach w telefonie.
+- Kot (`src/ui/Cat.tsx`, własny rysunek) jest wszędzie ten sam, złożony ze wspólnych części, tylko w innej pozie: Rok – patrzy w gwiazdę i macha ogonem, „O czym marzysz w tym roku?”; Miesiąc – trąca łapką kartkę z kalendarza, „Co chcesz zrobić w tym miesiącu?”; Tydzień – leży na plecach i rusza łapką, „Siłownia? Bieganie? Ustal rytm tygodnia.”; Dziś (każdy dzień bez nawyków) – śpi w kłębku, „Zzz” się unosi, „Kot śpi, bo nie ma co robić.”, a gdy nie ma jeszcze żadnego nawyku, w drugiej linii „Dodaj pierwszy nawyk do śledzenia!”; Podsumowanie – detektyw z lupą, „Kot szukał, ale nie ma jeszcze danych do raportu.” Animacje są spokojne, stoją na niewidocznych zakładkach i przy wyłączonych animacjach w telefonie.
 - Podsumowanie miesiąca bez żadnych danych: tylko kot i nieaktywny „Pobierz raport”. Gdy brakuje samych nawyków albo samych celów tygodniowych, na pustej części przełącznika też jest kot detektyw, z podpisem „Kot szukał, ale nic tu jeszcze nie ma.”, a raport można pobrać. Raport bez wyników ma „Brak danych”.
 - Zostają ostrzeżenia przed utratą danych lub obniżeniem procentów, powód niedostępnej daty lub liczby i błędy; gość ma krótkie podpowiedzi o gestach.
 
@@ -68,7 +69,7 @@ Interfejs po polsku. Ze mną rozmawiaj po polsku; kod i nazwy w kodzie po angiel
 - Pasek tygodnia (pn–nd) przesuwa się palcem między tygodniami, także w przyszłość, albo małymi strzałkami po bokach; bez przycisku powrotu. Dni tygodnia wielkimi literami (PN, WT…) czcionką Sora (plik w projekcie), bez pogrubień. Dzisiejszy dzień ma jaśniejsze tło, wybrany dzień odwrócone kolory. Miesiąc („Grudzień 2026”) pojawia się tylko podczas przesuwania, płynnie w miejscu nazwy aplikacji i serii, i znika pół sekundy po zatrzymaniu. Samo przesuwanie nie zmienia wybranego dnia. Przyszły dzień pokazuje plan bez możliwości odznaczania.
 - Pole nawyku ma trzy stany, zmieniane kolejnymi dotknięciami: udało się (ptaszek w kolorze nawyku), nie udało się (× na szarym, nie czerwonym), puste. „Zamknij dzień” pod listą oznacza wszystkie puste nawyki dnia jako ×; znika, gdy nic nie jest puste. Cele tygodniowe mają tylko zwykłe odznaczanie.
 - Znaczenie kółek: ptaszek na pełnym kółku = wszystkie zaplanowane nawyki zrobione, ptaszek na bledszym = wszystko zaznaczone, ale coś się nie udało, obwódka = coś jeszcze niezaznaczone, puste = brak nawyków tego dnia.
-- Nawyki: codziennie lub w wybrane dni tygodnia. Dodawanie, edycja, zakończenie („Do kiedy”), usuwanie; bez osobnego archiwum. Pole „Od kiedy” (domyślnie dziś) pozwala zacząć nawyk wstecz albo w przyszłości, także w edycji; nie później niż pierwsze odznaczenie. Nawyk zaczynający się później jest na „Dziś” pod „W inne dni”, z datą startu. Na przyszłym dniu też można dodać nawyk, wtedy „Od kiedy” to ten dzień. Pole „Do kiedy” (domyślnie „Bez końca”) to ostatni dzień nawyku, także w przyszłości, nie wcześniej niż ostatnie odznaczenie; zapisuje się jako archivedFrom, więc „Bez końca” przywraca zakończony nawyk. Wcześniejsze dni bez odznaczenia liczą się jako niezrobione, o czym mówi ostrzeżenie.
+- Nawyki: codziennie lub w wybrane dni tygodnia. Dodawanie, edycja, zakończenie („Do kiedy”), usuwanie; bez osobnego archiwum. Pole „Od kiedy” (domyślnie dziś) pozwala zacząć nawyk wstecz albo w przyszłości, także w edycji; nie później niż pierwsze odznaczenie. Nawyk zaczynający się później jest na „Dziś” pod „W inne dni”, z datą startu. Nawyk można dodać na każdym dniu, także minionym i przyszłym, bez pytania; „Od kiedy” to wtedy ten dzień. Pole „Do kiedy” (domyślnie „Bez końca”) to ostatni dzień nawyku, także w przyszłości, nie wcześniej niż ostatnie odznaczenie; zapisuje się jako archivedFrom, więc „Bez końca” przywraca zakończony nawyk. Minione dni bez odznaczenia liczą się jako niezrobione, o czym mówi ostrzeżenie.
 - Na dole notatka do wybranego dnia.
 
 ### Tydzień
@@ -101,7 +102,7 @@ Interfejs po polsku. Ze mną rozmawiaj po polsku; kod i nazwy w kodzie po angiel
 
 ## Zasady (pokryj testami)
 - Daty jako lokalne "YYYY-MM-DD". Nie używaj toISOString() do wyznaczania dnia.
-- Edycja (nawyki, notatki dnia): dziś i wczoraj od razu. Starsze dni, bez limitu wstecz, po potwierdzeniu; pytanie raz na dzień, do czasu wyjścia z niego. Przyszłe można oglądać, ale nie zmieniać. Przy celach tygodniowych, miesięcznych i rocznych potwierdzeniem jest samo okno odznaczenia.
+- Edycja (nawyki, notatki dnia): dziś i wczoraj od razu. Starsze dni, bez limitu wstecz, po potwierdzeniu; pytanie („Zmienić dane z …?”, bez opisu) pojawia się przy pierwszej zmianie, raz na dzień, do czasu wyjścia z niego. Starszy dzień wygląda jak każdy inny, bez napisu o blokadzie. Przyszłe można oglądać, ale nie zmieniać. Przy celach tygodniowych, miesięcznych i rocznych potwierdzeniem jest samo okno odznaczenia.
 - Kolejność nawyków, celów tygodniowych, miesięcznych i rocznych zmienia się przez przytrzymanie i przeciągnięcie. Kolejność nawyków jest wspólna dla wszystkich dni.
 - Ukończone cele roczne i miesięczne są na dole, pod napisem „Ukończone” na środku linii; karty są takie same jak trwające, tylko z szarą nazwą. Po cofnięciu odznaczenia wracają na swoje miejsce.
 - Data sukcesu celu rocznego: dowolna w roku celu, nie późniejsza niż dziś.
@@ -115,7 +116,7 @@ Interfejs po polsku. Ze mną rozmawiaj po polsku; kod i nazwy w kodzie po angiel
 - Ekran startowy bez sesji: "Zaloguj przez Google" i "Wejdź jako gość".
 - Gość: przykładowe dane w pamięci, można klikać i pisać, nic się nie zapisuje (żadnego Firestore ani localStorage dla danych). Widoczny baner.
 - Zapisywać może tylko właściciel. Inne konto Google widzi komunikat i tryb gościa.
-- Logowanie: zacznij od signInWithPopup i sprawdź je w zainstalowanej PWA na Androidzie.
+- Logowanie: signInWithPopup; działa też w zainstalowanej PWA na Androidzie.
 
 ## Model danych (Firestore)
 - users/{uid}/habits/{id}: name, icon?, color?, order?, schedule (historia z datą obowiązywania), activeFrom, archivedFrom?
@@ -131,12 +132,13 @@ Interfejs po polsku. Ze mną rozmawiaj po polsku; kod i nazwy w kodzie po angiel
 ## Bezpieczeństwo
 - Reguły Firestore: odczyt i zapis users/{uid}/** tylko gdy request.auth.uid == uid i istnieje allowed/{uid}.
 - allowed/**: aplikacja może czytać tylko własny dokument, nikt nie może zapisywać.
-- Wszystko inne zablokowane. Przetestuj reguły w emulatorze.
+- Wszystko inne zablokowane. Reguły mają testy w emulatorze (`npm run test:rules`).
 - Repozytorium będzie publiczne: żadnych kluczy prywatnych, kont usługowych, mojego e-maila ani eksportu danych. Konfigurację webową trzymaj w .env.local, dodaj .env.example.
 
-## Etapy
-1. Szkielet, motywy, cztery ekrany w trybie gościa z przykładowymi danymi. Testy logiki.
-2. Logowanie Google, Firestore, reguły, lista dozwolonych.
-3. Statystyki i raport PNG.
-4. PWA (ikona, offline), Firebase Hosting, README ze zrzutami z trybu gościa.
-5. Później, nie teraz: powiadomienia.
+## Stan
+Etapy 1–4 (szkielet, konto i zapis danych, podsumowanie z raportem, PWA i publikacja) są ukończone.
+
+Pomysły na później, każdy z osobnym planem do akceptacji:
+- Kopia danych do pliku i przywracanie z niej (w ustawieniach).
+- Powiadomienie o wybranej godzinie. Wymaga usługi poza aplikacją, bo plan Spark nie ma funkcji uruchamianych o danej porze.
+- Dźwięki, domyślnie wyłączone.
