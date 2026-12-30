@@ -40,11 +40,14 @@ export function TodayScreen({ today }: { today: DateStr }) {
   const oldDay = useOldDayGuard(today);
   const locked = oldDay.isLocked(selected);
   const planned = plannedHabits(data.habits, selected);
-  const doneCount = planned.filter((h) => isDone(data.days, h.id, selected)).length;
   // Habits not scheduled today, or starting later, still need a way to be edited.
   const others = isToday
     ? data.habits.filter((h) => !planned.includes(h) && (!h.archivedFrom || h.archivedFrom > today))
     : [];
+
+  const emptyCaption = data.habits.length === 0 && selected >= today
+    ? 'Kot śpi, bo nie ma co robić.\nDodaj pierwszy nawyk do śledzenia!'
+    : undefined;
 
   const select = (date: DateStr) => {
     if (date !== selected) oldDay.reset();
@@ -87,15 +90,13 @@ export function TodayScreen({ today }: { today: DateStr }) {
         />
       </InHeader>
 
-      <section>
-        <div className="section-head">
-          <h2>{isToday ? 'Nawyki na dziś' : dayTitle(selected)}</h2>
-          {planned.length > 0 && !isFuture && <span className="count">{doneCount} z {planned.length}</span>}
-        </div>
+      <section className="day-habits">
+        {/* The strip above already shows the day; this is for screen readers. */}
+        <h2 className="visually-hidden">{isToday ? 'Nawyki na dziś' : dayTitle(selected)}</h2>
         {locked && (
           <button type="button" className="link" onClick={() => oldDay.guard(selected, () => {})}>Odblokuj</button>
         )}
-        {planned.length === 0 && <Cat pose="today" />}
+        {planned.length === 0 && <Cat pose="today" caption={emptyCaption} />}
         <SortableList
           ids={planned.map((h) => h.id)}
           disabled={!isToday}

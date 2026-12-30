@@ -349,7 +349,8 @@ section > h3 { margin-top: 20px; color: var(--muted); font-size: 0.875rem; }
 @keyframes cat-kick { 0%, 60%, 76%, 92%, 100% { transform: none; } 68%, 84% { transform: rotate(13deg); } }
 @keyframes cat-lens { 0%, 100% { transform: none; } 30% { transform: rotate(-4deg) translateY(-2px); } 65% { transform: rotate(3deg) translateY(2px); } }
 @keyframes cat-z { 0% { opacity: 0; transform: translateY(12px); } 30%, 60% { opacity: 1; } 85%, 100% { opacity: 0; transform: translateY(-12px); } }
-.cat p { max-width: 18em; font: 400 1.125rem/1.5 Sora, system-ui, sans-serif; text-align: center; text-wrap: balance; }
+.cat p { max-width: 18em; font: 400 1.125rem/1.5 Sora, system-ui, sans-serif; text-align: center; text-wrap: balance; white-space: pre-line; }
+.day-habits { margin-top: 0; }
 
 .list { display: grid; gap: 8px; margin-top: 12px; }
 .list:empty { display: none; }
