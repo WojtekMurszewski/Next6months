@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createHabit } from './habits';
 import { changeEnd } from './period';
 import {
-  cellState, completion, filledStreak, firstMonth, habitMonth, monthWeeks, streaks, weeklyCompletion, weeklyMonth,
+  cellState, completion, dayResult, filledStreak, firstMonth, habitMonth, monthWeeks, streaks, weeklyCompletion, weeklyMonth,
 } from './stats';
 import type { AppData, Days } from './types';
 import { createWeeklyGoal } from './weekly';
@@ -103,6 +103,27 @@ describe('completion', () => {
   it('keeps past days of an ended habit', () => {
     const ended = changeEnd(daily, '2026-12-23');
     expect(completion([ended], daysWith('a', '2026-12-23'), ['2026-12-23', today], today)).toBe(1);
+  });
+});
+
+describe('dayResult', () => {
+  const mondays = createHabit('b', 'b', [0], '2026-12-01');
+  it('is the share of planned habits that were done', () => {
+    const days = daysWith('a', '2026-12-21', '2026-12-22');
+    expect(dayResult([daily, mondays], days, '2026-12-21', today)).toBe(0.5);
+    expect(dayResult([daily, mondays], days, '2026-12-22', today)).toBe(1);
+  });
+  it('counts failed and unmarked habits as not done, also today', () => {
+    const other = createHabit('c', 'c', EVERY_DAY, '2026-12-18');
+    const days: Days = { '2026-12-23': { habits: { a: true, c: false }, weekly: {}, note: '' }, ...daysWith('a', today) };
+    expect(dayResult([daily, other], days, '2026-12-23', today)).toBe(0.5);
+    expect(dayResult([daily, other], days, today, today)).toBe(0.5);
+    expect(dayResult([daily, other], days, '2026-12-22', today)).toBe(0);
+  });
+  it('is null in the future and with nothing planned', () => {
+    expect(dayResult([daily], {}, '2026-12-25', today)).toBeNull();
+    expect(dayResult([daily], {}, '2026-12-17', today)).toBeNull();
+    expect(dayResult([mondays], {}, '2026-12-22', today)).toBeNull();
   });
 });
 

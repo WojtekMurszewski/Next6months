@@ -37,6 +37,15 @@ export function completion(
   return planned === 0 ? null : done / planned;
 }
 
+/**
+ * Share of the habits planned for one day that were done, 0–1. Today shows how it is right now.
+ * Null in the future and with nothing planned.
+ */
+export function dayResult(habits: Habit[], days: Days, date: DateStr, today: DateStr): number | null {
+  const planned = date > today ? [] : plannedHabits(habits, date);
+  return planned.length === 0 ? null : planned.filter((h) => isDone(days, h.id, date)).length / planned.length;
+}
+
 /** Mondays of the weeks of a month; a week belongs to the month of its Thursday. */
 export function monthWeeks(month: MonthStr): DateStr[] {
   return monthDays(month).map((d) => addDays(d, -3)).filter((d) => weekStartOf(d) === d);

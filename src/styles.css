@@ -74,7 +74,7 @@ body {
   /* Sideways moves change the screen, see usePageSwipe(); the one leaving must not widen the page. */
   overflow-x: clip;
   touch-action: pan-y pinch-zoom;
-  padding: env(safe-area-inset-top) 16px calc(88px + env(safe-area-inset-bottom));
+  padding: env(safe-area-inset-top) 16px calc(74px + env(safe-area-inset-bottom));
 }
 /*
  * Neighbours of the current page: drawn from their top, just outside of the column, and cut off
@@ -182,6 +182,8 @@ header:has(.week-month.is-shown) :is(.app-name, .streak) { opacity: 0; transitio
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
+/* Easier to tap than the flame looks. */
+.streak-button { display: grid; align-items: center; justify-self: start; min-width: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 12px; background: none; color: inherit; }
 .streak svg { width: 18px; height: 18px; }
 .start { display: grid; align-content: center; justify-items: center; gap: 16px; min-height: 90dvh; padding: 24px 8px; text-align: center; }
 .start-actions { display: grid; gap: 10px; width: 100%; margin-top: 16px; }
@@ -216,22 +218,23 @@ nav {
   grid-template-columns: repeat(5, 1fr);
   max-width: 480px;
   margin: 0 auto;
-  padding: 8px 8px calc(6px + env(safe-area-inset-bottom));
+  padding: 3px 8px calc(3px + env(safe-area-inset-bottom));
   background: #000000;
 }
 nav button {
   display: grid;
+  align-content: center;
   justify-items: center;
-  gap: 2px;
-  min-height: 52px;
-  padding: 5px 0;
+  gap: 1px;
+  min-height: 46px;
+  padding: 0;
   border: 0;
   border-radius: 12px;
   background: none;
   color: #a8a8a8;
   font-size: 0.75rem;
 }
-.nav-icon { display: grid; padding: 3px 14px; border-radius: 999px; }
+.nav-icon { display: grid; padding: 2px 14px; border-radius: 999px; }
 nav button[aria-current] { color: #ffffff; }
 nav button[aria-current] .nav-icon { background: #333333; }
 
@@ -322,13 +325,13 @@ section > h3 { margin-top: 20px; color: var(--muted); font-size: 0.875rem; }
 
 /*
  * With nothing planned the page fills the screen exactly: the cat is in the middle of the free
- * space and the button right above the bottom bar. 158 px: the header with its margin, 88 px: the
+ * space and the button right above the bottom bar. 158 px: the header with its margin, 74 px: the
  * bottom padding of #root. Counted from the window, so it is the same on a neighbouring page.
  */
 .page-content:has(.cat) {
   display: flex;
   flex-direction: column;
-  min-height: calc(100dvh - 246px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  min-height: calc(100dvh - 232px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
 }
 .page-content:has(.cat) .screen, section:has(> .cat) { display: flex; flex: 1; flex-direction: column; }
 .cat { display: grid; flex: 1; align-content: center; justify-items: center; gap: 20px; padding: 24px 0; }
@@ -368,7 +371,7 @@ section > h3 { margin-top: 20px; color: var(--muted); font-size: 0.875rem; }
   -webkit-text-stroke: 4px #000000;
   paint-order: stroke fill;
 }
-.cheer { position: fixed; inset: auto 0 calc(96px + env(safe-area-inset-bottom)); z-index: 20; display: grid; justify-items: center; pointer-events: none; }
+.cheer { position: fixed; inset: auto 0 calc(82px + env(safe-area-inset-bottom)); z-index: 20; display: grid; justify-items: center; pointer-events: none; }
 .cheer button { position: relative; padding: 0; border: 4px solid #ffffff; border-radius: 22px; background: #ffffff; box-shadow: 0 8px 30px rgb(0 0 0 / 0.4); pointer-events: auto; animation: cheer-in 0.45s cubic-bezier(0.3, 1.5, 0.5, 1); }
 .cheer button.is-leaving { animation: sheet-out 0.25s ease-in forwards; }
 .cheer img { height: 250px; }
@@ -384,6 +387,44 @@ dialog.finale { width: 100%; max-width: 480px; height: 100dvh; max-height: none;
 .finale h2 { margin-top: 12px; font: 400 1.75rem/1.2 Sora, system-ui, sans-serif; }
 .finale p { font-size: 1.125rem; }
 @keyframes finale-in { from { transform: scale(0.3) rotate(-14deg); } }
+
+/* The calendar of days: comes down from the top, over the header. */
+dialog.day-calendar {
+  --shown: 1;
+  width: 100%;
+  max-width: 480px;
+  max-height: 100dvh;
+  margin: 0 auto auto;
+  padding: calc(8px + env(safe-area-inset-top)) 12px 20px;
+  border-radius: 0 0 24px 24px;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  user-select: none;
+}
+dialog.day-calendar::backdrop { background: rgb(0 0 0 / calc(0.5 * var(--shown))); transition: background-color 0.2s; }
+.day-calendar-head { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
+.day-calendar-month { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; margin: 4px 0 8px; text-align: center; }
+.day-calendar .icon-button { color: var(--text); }
+.day-calendar .streak { background: var(--fill); color: var(--on-fill); box-shadow: inset 0 0 0 1px var(--edge); }
+.day-calendar h2 { font: 400 1.125rem/1.4 Sora, system-ui, sans-serif; }
+/* Always room for six weeks, so that the panel does not change its height with the month. */
+.day-calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); grid-template-rows: 20px repeat(6, 48px); gap: 4px; text-align: center; }
+.day-calendar-grid .day-name { color: var(--muted); }
+.day-calendar-grid button {
+  display: grid;
+  align-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: var(--shade);
+  color: var(--on-shade);
+  font-size: 0.9375rem;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+}
+.day-calendar-grid button.is-empty { background: none; color: var(--muted); }
+.day-calendar-grid button[aria-current='date'] { box-shadow: 0 0 0 2px var(--text); }
+.day-calendar-grid small { font-size: 0.6875rem; }
 
 .list { display: grid; gap: 8px; margin-top: 12px; }
 .list:empty { display: none; }
@@ -920,6 +961,11 @@ dialog { animation: pop-in 0.18s ease-out; }
 dialog[data-closing] { animation: pop-out 0.14s ease-in forwards; pointer-events: none; }
 .editor, .sheet { animation: sheet-in 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .editor[data-closing], .sheet[data-closing] { animation: sheet-out 0.22s cubic-bezier(0.5, 0, 0.8, 0.4) forwards; }
+.day-calendar { animation: drop-in 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.day-calendar[data-closing] { animation: drop-out 0.22s cubic-bezier(0.5, 0, 0.8, 0.4) forwards; }
+.day-calendar[data-pulled]:not([data-closing]), .day-calendar[data-pulled]:not([data-closing])::backdrop { animation: none; }
+@keyframes drop-in { from { transform: translateY(-100%); } }
+@keyframes drop-out { to { transform: translateY(-100%); } }
 dialog::backdrop { animation: fade-in 0.2s; }
 dialog[data-closing]::backdrop { animation: fade-out 0.2s forwards; }
 .by-tap > .is-current .screen { animation: rise-in 0.2s ease-out; }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  addDays, addMonths, isEditable, isValidDate, monthDays, needsConfirmation, toDateStr, weekDays, weekStartOf, weekdayOf,
+  addDays, addMonths, isEditable, isValidDate, monthDays, needsConfirmation, toDateStr, weekDays, weekStartOf, weekdayOf, weeksBetween,
 } from './dates';
 
 describe('local dates', () => {
@@ -17,6 +17,11 @@ describe('local dates', () => {
     expect(addDays('2026-03-29', 1)).toBe('2026-03-30');
     expect(addDays('2026-10-25', 1)).toBe('2026-10-26');
     expect(addDays('2026-10-26', -1)).toBe('2026-10-25');
+  });
+  it('counts weeks across DST changes and year ends', () => {
+    expect(weeksBetween('2026-10-19', '2026-10-26')).toBe(1);
+    expect(weeksBetween('2026-12-28', '2026-03-23')).toBe(-40);
+    expect(weeksBetween('2026-12-28', '2027-01-04')).toBe(1);
   });
   it('handles year ends and leap years', () => {
     expect(addDays('2026-12-31', 1)).toBe('2027-01-01');

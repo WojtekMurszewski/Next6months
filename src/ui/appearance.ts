@@ -121,6 +121,17 @@ export const ACCENTS = {
 };
 export type AccentKey = keyof typeof ACCENTS;
 
+/**
+ * A day in the calendar: the more was done, the stronger the app's colour; only 100% has it in full.
+ * A colour too close to the background, such as black in the dark mode, is replaced as elsewhere.
+ */
+export function resultShade(saved: string, theme: 'light' | 'dark', ratio: number) {
+  const { surface, hardest } = BACKGROUNDS[theme];
+  const { edge } = accentShades(saved, theme);
+  const fill = ratio >= 1 ? edge : mix(mix(surface, hardest, 0.35), edge, ratio * 0.65);
+  return { fill, text: textOn(fill) };
+}
+
 /** The saved app colour as "#rrggbb"; anything unknown becomes the default green. */
 export const accentHex = (saved: string): string =>
   Object.hasOwn(ACCENTS, saved) ? ACCENTS[saved as AccentKey].hex : (parseHex(saved) ?? ACCENTS.green.hex);

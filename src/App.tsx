@@ -1,8 +1,9 @@
 import { Flame } from 'lucide-react';
 import {
   memo, startTransition, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState,
-  useSyncExternalStore,
+  useSyncExternalStore, type RefObject,
 } from 'react';
+import { flushSync } from 'react-dom';
 import { createFirestoreStore } from './data/firestoreStore';
 import { createGuestStore } from './data/guestStore';
 import { createSampleData } from './data/sampleData';
@@ -19,10 +20,12 @@ import { TodayScreen } from './screens/TodayScreen';
 import { WeekScreen } from './screens/WeekScreen';
 import { YearScreen } from './screens/YearScreen';
 import { signOut, useSession } from './session';
+import { DayCalendar, type CalendarHandle } from './ui/DayCalendar';
 import { HeaderContext, Icon, IconButton, type IconName } from './ui/components';
 import { DataContext, StoreContext, useAccent, useTheme, useToday, type ThemeControl } from './ui/hooks';
 import { Splash, rememberAccent } from './ui/splash';
 import { usePageSwipe } from './ui/usePageSwipe';
+import { usePull } from './ui/usePull';
 
 type Tab = 'year' | 'month' | 'today' | 'week' | 'summary';
 
@@ -45,9 +48,11 @@ interface Place {
   visits: Record<Tab, number>;
   /** Reached with a finger, so it is already in place and needs no transition. */
   swiped: boolean;
+  /** Day picked in the calendar, for one visit of the screen Dziś. */
+  picked?: { date: DateStr; visit: number; today: DateStr };
 }
 
-const SCREENS = {
+const SCREENS: Record<Tab, (props: { today: DateStr; startDay?: DateStr }) => React.ReactNode> = {
   year: YearScreen,
   month: MonthScreen,
   today: TodayScreen,
@@ -133,10 +138,12 @@ function Shell(props: {
   onAccent?: (accent: string) => void;
 }) {
   const today = useToday();
-  const [{ tab, visits, swiped }, setPlace] = useState<Place>({
+  const [{ tab, visits, swiped, picked }, setPlace] = useState<Place>({
     tab: 'today', visits: { year: 0, month: 0, today: 0, week: 0, summary: 0 }, swiped: true,
   });
   const [settings, setSettings] = useState(false);
+  const [calendar, setCalendar] = useState<'tapped' | 'pulled' | null>(null);
+  const calendarHandle = useRef<CalendarHandle>(null);
   const pages = useRef<HTMLDivElement>(null);
   const data = useSyncExternalStore(props.store.subscribe, props.store.getData);
   const { accent, habits, days } = data;
@@ -166,7 +173,7 @@ function Shell(props: {
     if (next === tab) return;
     clearTimeout(resetTimer.current);
     if (used.current.delete(tab)) left.current.add(tab);
-    const place = { tab: next, visits, swiped: bySwipe };
+    const place = { tab: next, visits, swiped: bySwipe, picked };
     if (!bySwipe) {
       setPlace(resetLeft({ ...place, visits: left.current.has(next) ? { ...visits, [next]: visits[next] + 1 } : visits }));
       left.current.clear();
@@ -187,6 +194,25 @@ function Shell(props: {
     if (next) open(next.id, true);
   });
   const openSettings = useCallback(() => setSettings(true), []);
+  const openCalendar = useCallback((by: 'tapped' | 'pulled') => {
+    // Pulled: drawn at once, so that it follows the finger from the start.
+    if (by === 'pulled') flushSync(() => setCalendar(by));
+    else setCalendar(by);
+  }, []);
+  /** Opens the screen Dziś anew, on the given day. */
+  const openDay = (date: DateStr) => {
+    clearTimeout(resetTimer.current);
+    if (used.current.delete(tab)) left.current.add(tab);
+    left.current.delete('today');
+    used.current.add('today');
+    const visit = visits.today + 1;
+    setPlace(resetLeft({
+      tab: 'today', visits: { ...visits, today: visit }, swiped: tab === 'today', picked: { date, visit, today },
+    }));
+    left.current.clear();
+    window.scrollTo(0, 0);
+  };
+  const startDay = picked && picked.visit === visits.today && picked.today === today ? picked.date : undefined;
 
   // Before the page is painted. Braces matter: scrollTo() returns a promise in newer browsers.
   useLayoutEffect(() => {
@@ -217,6 +243,9 @@ function Shell(props: {
                   streak={place === 0 ? streak : laterStreak}
                   banner={props.banner}
                   onSettings={openSettings}
+                  onCalendar={openCalendar}
+                  calendar={calendarHandle}
+                  startDay={t.id === 'today' ? startDay : undefined}
                 />
               </DataContext>
             </div>
@@ -236,6 +265,18 @@ function Shell(props: {
           </button>
         ))}
       </nav>
+      {calendar && (
+        <DayCalendar
+          data={data}
+          today={today}
+          streak={streak}
+          theme={props.theme.theme}
+          isPulled={calendar === 'pulled'}
+          handle={calendarHandle}
+          onPick={openDay}
+          onClose={() => setCalendar(null)}
+        />
+      )}
       {settings && (
         <DataContext value={data}>
           <SettingsScreen theme={props.theme} account={props.account} onClose={() => setSettings(false)} />
@@ -252,19 +293,33 @@ const Page = memo(function Page(props: {
   streak: number;
   banner: React.ReactNode;
   onSettings: () => void;
+  onCalendar: (by: 'tapped' | 'pulled') => void;
+  calendar: RefObject<CalendarHandle | null>;
+  /** The day shown first on the screen Dziś, if not today. */
+  startDay?: DateStr;
 }) {
   const { tab, today, streak } = props;
+  const header = useRef<HTMLElement>(null);
+  usePull(header, tab.id !== 'today' ? null : {
+    direction: 1,
+    onStart: () => {
+      if (scrollY > 0) return false;
+      props.onCalendar('pulled');
+      return true;
+    },
+    onMove: (distance) => props.calendar.current?.pullTo(distance),
+    onEnd: (distance, speed) => props.calendar.current?.release(distance, speed),
+  });
   const [strip, setStrip] = useState<HTMLElement | null>(null);
   const Screen = SCREENS[tab.id];
   return (
     <div className="page-body">
-      <header>
+      <header ref={header}>
         <div className="title-row">
-          <p className="streak">
-            <Flame aria-hidden="true" />
-            <span aria-hidden="true">{streak}</span>
-            <span className="visually-hidden">Seria: {streak} {streak === 1 ? 'dzień' : 'dni'} z rzędu</span>
-          </p>
+          <button type="button" className="streak-button" title="Kalendarz" onClick={() => props.onCalendar('tapped')}>
+            <span className="streak" aria-hidden="true"><Flame />{streak}</span>
+            <span className="visually-hidden">Seria: {streak} {streak === 1 ? 'dzień' : 'dni'} z rzędu. Kalendarz</span>
+          </button>
           <h1 className="app-name">Next6months</h1>
           <IconButton icon="settings" label="Ustawienia" onClick={props.onSettings} />
         </div>
@@ -275,7 +330,7 @@ const Page = memo(function Page(props: {
         <main className="screen" aria-label={tab.label}>
           <HeaderContext value={strip}>
             {/* A new day resets the screen, so it never stays on yesterday by accident. */}
-            <Screen key={today} today={today} />
+            <Screen key={today} today={today} startDay={props.startDay} />
           </HeaderContext>
         </main>
       </div>

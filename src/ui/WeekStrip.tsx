@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { addDays, weekDays } from '../logic/dates';
+import { addDays, weekDays, weeksBetween } from '../logic/dates';
 import type { DateStr } from '../logic/types';
 import { Icon } from './components';
 import { monthTitle, weekTitle } from './format';
@@ -18,12 +18,14 @@ const NEARBY = 3;
 export function WeekStrip(props: {
   /** First day of the current week; the strip is centred on it. */
   thisWeek: DateStr;
+  /** First day of the week shown first. */
+  startWeek: DateStr;
   renderDay: (date: DateStr) => ReactNode;
 }) {
   const startOf = (week: number) => addDays(props.thisWeek, (week - REACH) * 7);
   const { center, settledIndex, moving, moveBy, stripProps } = useStrip({
     count: COUNT,
-    start: REACH,
+    start: REACH + weeksBetween(props.thisWeek, props.startWeek),
     visible: 1,
   });
   const first = center - NEARBY;

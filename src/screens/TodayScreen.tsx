@@ -30,9 +30,9 @@ const STATUS_LABEL: Record<DayStatus, string> = {
   unplanned: 'brak nawyków',
 };
 
-export function TodayScreen({ today }: { today: DateStr }) {
+export function TodayScreen({ today, startDay = today }: { today: DateStr; startDay?: DateStr }) {
   const { store, data } = useStore();
-  const [selected, setSelected] = useState(today);
+  const [selected, setSelected] = useState(startDay);
   const [editing, setEditing] = useState<Habit | 'new' | null>(null);
 
   const isFuture = !isEditable(selected, today);
@@ -68,6 +68,7 @@ export function TodayScreen({ today }: { today: DateStr }) {
       <InHeader>
         <WeekStrip
           thisWeek={weekStartOf(today)}
+          startWeek={weekStartOf(startDay)}
           renderDay={(date) => {
             const future = !isEditable(date, today);
             const status = future ? 'future' : dayStatus(data.habits, data.days, date);
@@ -76,7 +77,7 @@ export function TodayScreen({ today }: { today: DateStr }) {
                 key={date}
                 type="button"
                 className="day"
-              aria-current={date === today ? 'date' : undefined}
+                aria-current={date === today ? 'date' : undefined}
                 aria-pressed={date === selected}
                 aria-label={status === 'future' ? dayTitle(date) : `${dayTitle(date)}, ${STATUS_LABEL[status]}`}
                 onClick={() => select(date)}

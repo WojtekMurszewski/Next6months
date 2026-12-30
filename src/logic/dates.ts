@@ -47,6 +47,11 @@ export function yearOf(date: DateStr): number {
   return Number(date.slice(0, 4));
 }
 
+/** How many weeks later the second week is; both given by their Mondays. */
+export function weeksBetween(from: DateStr, to: DateStr): number {
+  return Math.round((parseDate(to).getTime() - parseDate(from).getTime()) / (7 * 24 * 60 * 60 * 1000));
+}
+
 /** How many months later the second one is. */
 export function monthsBetween(from: MonthStr, to: MonthStr): number {
   const count = (m: MonthStr) => Number(m.slice(0, 4)) * 12 + Number(m.slice(5));
