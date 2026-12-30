@@ -6,7 +6,7 @@ Interfejs po polsku. Ze mną rozmawiaj po polsku; kod i nazwy w kodzie po angiel
 ## Jak pracujemy
 - Przed każdą większą zmianą pokaż krótki plan i poczekaj na akceptację. Małe, konkretne poprawki rób od razu.
 - Po zmianie uruchom testy i build, napisz, jak sprawdzić efekt, i zaproponuj commit (razem z wysłaniem na GitHuba). Publikacja to osobna zgoda.
-- Po zmianie działania lub wyglądu popraw ten plik, a gdy trzeba, także README i zrzuty w `docs` (z trybu gościa).
+- Po zmianie działania lub wyglądu popraw ten plik, a gdy trzeba, także README i zrzuty w `docs` (z trybu gościa, w ciemnym trybie, wszystkie tej samej wielkości).
 - Nie dodawaj funkcji spoza tego pliku bez pytania.
 - Prowadź mnie krok po kroku przez czynności w konsoli Firebase i na GitHubie.
 

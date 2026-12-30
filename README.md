@@ -4,15 +4,20 @@ Mobilna aplikacja do celów rocznych, miesięcznych i tygodniowych, codziennych 
 
 *A mobile-first PWA for yearly, monthly and weekly goals, daily habits and notes. The interface is in Polish.*
 
-| Dziś | Tydzień | Miesiąc | Rok | Podsumowanie |
-|---|---|---|---|---|
-| ![Nawyki na wybrany dzień](docs/today.png) | ![Cele tygodniowe z postępem](docs/week.png) | ![Cele miesięczne](docs/month.png) | ![Cele roczne](docs/year.png) | ![Podsumowanie miesiąca](docs/summary.png) |
+<p align="center">
+  <img src="docs/today.png" width="23%" alt="Dziś: nawyki na wybrany dzień">
+  <img src="docs/week.png" width="23%" alt="Tydzień: cele tygodniowe z postępem">
+  <img src="docs/month.png" width="23%" alt="Miesiąc: cele miesięczne">
+  <img src="docs/year.png" width="23%" alt="Rok: cele roczne">
+</p>
+<p align="center">
+  <img src="docs/summary.png" width="23%" alt="Podsumowanie miesiąca">
+  <img src="docs/calendar.png" width="23%" alt="Kalendarz z procentem zrobionych nawyków">
+  <img src="docs/celebration.png" width="23%" alt="Kot z podpisem i konfetti po odznaczeniu celu rocznego">
+  <img src="docs/empty.png" width="23%" alt="Śpiący kot, gdy nie ma jeszcze żadnego nawyku">
+</p>
 
-| Kalendarz | Odznaczenie celu rocznego |
-|---|---|
-| <img src="docs/calendar.png" width="200" alt="Kalendarz z procentem zrobionych nawyków"> | <img src="docs/celebration.png" width="200" alt="Kot z podpisem i konfetti"> |
-
-Zrzuty pochodzą z trybu gościa i pokazują przykładowe dane.
+U góry: Dziś, Tydzień, Miesiąc i Rok. Na dole: Podsumowanie, kalendarz nawyków, odznaczony cel roczny i dzień bez nawyków. Zrzuty pochodzą z trybu gościa i pokazują przykładowe dane.
 
 ## Co potrafi
 
