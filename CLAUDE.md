@@ -82,6 +82,8 @@ Interfejs po polsku. Ze mną rozmawiaj po polsku; kod i nazwy w kodzie po angiel
 - Cel ma liczbę powtórzeń 1–100 (np. "Wejść na Rysy" = 1, "Przeczytać 6 książek" = 6).
 - Każde odznaczenie ma datę (domyślnie dziś, edytowalna) i nieobowiązkową notatkę (np. tytuł książki). Odznaczenie otwiera okno z datą i notatką; zapisuje dopiero „Odznacz”. W edycji celu jest lista odznaczeń z datami i notatkami, dotknięcie pozwala zmienić lub usunąć.
 - Do ok. 12 powtórzeń osobne pola, powyżej licznik z plusem i minusem. Zawsze pasek postępu.
+- Nowe odznaczenie celu rocznego pokazuje na 3 sekundy losowe zdjęcie kota z podpisem jak z mema, stanem („2 z 6”) i małym konfetti; ukończenie celu kota na całym ekranie, dużo konfetti, „Cel ukończony!” i nazwę celu, do zamknięcia. Ten sam kot nie wypada dwa razy z rzędu. Zmiana i cofnięcie odznaczenia nic nie pokazują. Zdjęcia są w `src/cats` (10, tylko wolne licencje, źródła w `SOURCES.md`) i działają offline.
+- Przy celach miesięcznych tylko małe konfetti, bez kota. Przy wyłączonych animacjach w telefonie nie ma konfetti ani ruchu.
 
 ### Miesiąc
 - Mniejsze cele na jeden miesiąc kalendarzowy. Działa tak samo jak „Rok”: powtórzenia, data (z tego miesiąca, nie późniejsza niż dziś) i notatka odznaczenia, licznik, „Ukończone”, kolejność, usuwanie.

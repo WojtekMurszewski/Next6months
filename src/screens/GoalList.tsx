@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { newId } from '../data/store';
 import { reorder } from '../logic/order';
 import type { AppData, DateStr, Goal, GoalEntry } from '../logic/types';
@@ -10,6 +11,8 @@ import {
 import { AppearancePicker, ItemIcon } from '../ui/AppearancePicker';
 import { appearanceOf, tint } from '../ui/appearance';
 import { Cat } from '../ui/Cat';
+import { Celebration, nextCat, type Success } from '../ui/Celebration';
+import { Confetti } from '../ui/Confetti';
 import {
   AddButton, ConfirmButton, GestureHint, EditorScreen, Icon, IconButton, NameField, NumberField, ProgressBar, editOnClick,
 } from '../ui/components';
@@ -28,6 +31,9 @@ export function GoalList({ kind, period, today }: { kind: Kind; period: GoalPeri
   const { store, data } = useStore();
   const [editing, setEditing] = useState<Goal | 'new' | null>(null);
   const [openEntry, setOpenEntry] = useState<{ goal: Goal; entry: GoalEntry } | null>(null);
+
+  /** A tick just added; the id makes the next one start anew. */
+  const [success, setSuccess] = useState<{ id: string; cheer: Success | null } | null>(null);
 
   const list = kind === 'year' ? 'yearGoals' : 'monthGoals';
   const all: Goal[] = data[list];
@@ -127,7 +133,28 @@ export function GoalList({ kind, period, today }: { kind: Kind; period: GoalPeri
           onClose={() => setEditing(null)}
         />
       )}
-      {openEntry && <GoalEntryDialog {...openEntry} today={today} onClose={() => setOpenEntry(null)} />}
+      {openEntry && (
+        <GoalEntryDialog
+          {...openEntry}
+          today={today}
+          onAdded={(goal) =>
+            setSuccess({
+              id: openEntry.entry.id,
+              // Cats only for yearly goals, so that they stay special.
+              cheer:
+                kind === 'year'
+                  ? { title: goal.title, count: goal.entries.length, target: goal.target, cat: nextCat() }
+                  : null,
+            })
+          }
+          onClose={() => setOpenEntry(null)}
+        />
+      )}
+      {success?.cheer && <Celebration key={success.id} success={success.cheer} onClose={() => setSuccess(null)} />}
+      {success && !success.cheer && createPortal(
+        <Confetti key={success.id} pieces={36} from={{ x: 0.5, y: 0.7 }} onDone={() => setSuccess(null)} />,
+        document.body,
+      )}
     </>
   );
 }
@@ -211,7 +238,7 @@ function Counter(props: EntriesProps & { onRemove: (entry: GoalEntry) => void })
 const latest = (data: AppData, goal: Goal): Goal =>
   [...data.yearGoals, ...data.monthGoals].find((g) => g.id === goal.id) ?? goal;
 
-function GoalEntryDialog(props: { goal: Goal; entry: GoalEntry; today: DateStr; onClose: () => void }) {
+function GoalEntryDialog(props: { goal: Goal; entry: GoalEntry; today: DateStr; onAdded?: (goal: Goal) => void; onClose: () => void }) {
   const { entry, today } = props;
   const { store } = useStore();
   const goal = latest(store.getData(), props.goal);
@@ -222,7 +249,11 @@ function GoalEntryDialog(props: { goal: Goal; entry: GoalEntry; today: DateStr; 
       date={entry.date}
       note={entry.note}
       range={entryDateRange(periodOfGoal(goal), today)}
-      onSave={(date, note) => store.saveGoal(saveEntry(goal, { id: entry.id, date, note }, today))}
+      onSave={(date, note) => {
+        const saved = saveEntry(goal, { id: entry.id, date, note }, today);
+        store.saveGoal(saved);
+        if (isNew && saved !== goal) props.onAdded?.(saved);
+      }}
       onRemove={isNew ? undefined : () => store.saveGoal(removeEntry(goal, entry.id))}
       onClose={props.onClose}
     />

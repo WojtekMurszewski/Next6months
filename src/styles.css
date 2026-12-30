@@ -352,6 +352,39 @@ section > h3 { margin-top: 20px; color: var(--muted); font-size: 0.875rem; }
 .cat p { max-width: 18em; font: 400 1.125rem/1.5 Sora, system-ui, sans-serif; text-align: center; text-wrap: balance; white-space: pre-line; }
 .day-habits { margin-top: 0; }
 
+/* Over everything, but never in the way of a tap. */
+.confetti { position: fixed; inset: 0; z-index: 30; width: 100%; height: 100%; pointer-events: none; }
+.meme { position: relative; display: inline-block; }
+.meme img { display: block; border-radius: 18px; }
+.meme b {
+  position: absolute;
+  inset: auto 8px 10px;
+  color: #ffffff;
+  font: 700 1.5rem/1.15 Impact, 'Roboto Condensed', sans-serif-condensed, sans-serif;
+  font-synthesis: none;
+  letter-spacing: 0.04em;
+  text-align: center;
+  text-wrap: balance;
+  -webkit-text-stroke: 4px #000000;
+  paint-order: stroke fill;
+}
+.cheer { position: fixed; inset: auto 0 calc(96px + env(safe-area-inset-bottom)); z-index: 20; display: grid; justify-items: center; pointer-events: none; }
+.cheer button { position: relative; padding: 0; border: 4px solid #ffffff; border-radius: 22px; background: #ffffff; box-shadow: 0 8px 30px rgb(0 0 0 / 0.4); pointer-events: auto; animation: cheer-in 0.45s cubic-bezier(0.3, 1.5, 0.5, 1); }
+.cheer button.is-leaving { animation: sheet-out 0.25s ease-in forwards; }
+.cheer img { height: 250px; }
+.cheer-count { position: absolute; top: -14px; right: -14px; padding: 6px 12px; border-radius: 999px; background: var(--fill); color: var(--on-fill); font-weight: 700; box-shadow: 0 2px 8px rgb(0 0 0 / 0.3); }
+@keyframes cheer-in { from { transform: translateY(130%) rotate(-10deg); } }
+dialog.finale { width: 100%; max-width: 480px; height: 100dvh; max-height: none; margin: 0 auto; padding: calc(8px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom)); border-radius: 0; background: var(--bg); }
+.finale-body { display: grid; align-content: center; justify-items: center; gap: 12px; min-height: calc(100% - 44px); text-align: center; }
+.finale .meme img { max-width: 100%; max-height: 56dvh; }
+.finale .meme b { font-size: 2rem; }
+.meme.is-narrow b { font-size: 1.125rem; }
+.finale .meme.is-narrow b { font-size: 1.5rem; }
+.finale .meme { animation: finale-in 0.6s cubic-bezier(0.3, 1.6, 0.5, 1); }
+.finale h2 { margin-top: 12px; font: 400 1.75rem/1.2 Sora, system-ui, sans-serif; }
+.finale p { font-size: 1.125rem; }
+@keyframes finale-in { from { transform: scale(0.3) rotate(-14deg); } }
+
 .list { display: grid; gap: 8px; margin-top: 12px; }
 .list:empty { display: none; }
 .habit { display: flex; align-items: center; padding-left: 10px; border-radius: 18px; background: var(--surface); }
@@ -899,7 +932,7 @@ dialog[data-closing]::backdrop { animation: fade-out 0.2s forwards; }
 @media (prefers-reduced-motion: reduce) {
   dialog, dialog::backdrop, .by-tap > .is-current .screen, .icon-picker, .confirm p, .hex-reveal, .tick .icon { animation: none !important; }
   .progress span, button.tile, .date-title .icon, .app-name, .streak, .week-month { transition: none; }
-  [class^='cat-'] { animation: none; }
+  [class^='cat-'], .cheer button, .finale .meme { animation: none !important; }
   .sortable { transition: none !important; }
   .is-movable:active { transform: none; }
   .is-lifted { animation: none; transition: none; transform: none; }
