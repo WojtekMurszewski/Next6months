@@ -4,6 +4,8 @@ Mobilna aplikacja do celów rocznych, miesięcznych i tygodniowych, codziennych 
 
 *A mobile-first PWA for yearly, monthly and weekly goals, daily habits and notes. The interface is in Polish.*
 
+**[Wypróbuj w przeglądarce](https://next6months-e9be2.web.app/)**: wybierz „Wejdź jako gość”. Konto nie jest potrzebne, dane są przykładowe i nic się nie zapisuje. Najlepiej wygląda na telefonie.
+
 <p align="center">
   <img src="docs/today.png" width="23%" alt="Dziś: nawyki na wybrany dzień">
   <img src="docs/week.png" width="23%" alt="Tydzień: cele tygodniowe z postępem">
