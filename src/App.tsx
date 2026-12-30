@@ -9,9 +9,11 @@ import { createGuestStore } from './data/guestStore';
 import { createSampleData } from './data/sampleData';
 import type { DataStore } from './data/store';
 import { firebase } from './firebase';
+import { turnLockOff, useLock } from './lock';
 import { toDateStr } from './logic/dates';
 import { filledStreak } from './logic/stats';
 import type { DateStr } from './logic/types';
+import { LockScreen } from './screens/LockScreen';
 import { MonthScreen } from './screens/MonthScreen';
 import { SettingsScreen, type Account } from './screens/SettingsScreen';
 import { StartScreen } from './screens/StartScreen';
@@ -100,6 +102,12 @@ export function App() {
 function OwnerApp({ uid, email, theme }: { uid: string; email: string | null; theme: ThemeControl }) {
   const [store, setStore] = useState<DataStore | null>(null);
   const [failed, setFailed] = useState(false);
+  const lock = useLock();
+  /** Signing in again is the way out when the lock does not work, so it ends with the session. */
+  const leave = () => {
+    turnLockOff();
+    void signOut();
+  };
 
   useEffect(() => {
     const created = createFirestoreStore(firebase!.db, uid, {
@@ -117,15 +125,26 @@ function OwnerApp({ uid, email, theme }: { uid: string; email: string | null; th
       <p>Nie udało się wczytać lub zapisać danych. Odśwież stronę i sprawdź ostatnie zmiany.</p>
     </div>
   );
-  if (!store) return problem ? <main className="start">{problem}</main> : <Splash theme={theme.theme} />;
+  const lockScreen = lock.isLocked && <LockScreen onUnlock={lock.open} onLeave={leave} />;
+  if (!store || !lock.wasOpen) {
+    return (
+      <>
+        {problem && lock.wasOpen ? <main className="start">{problem}</main> : <Splash theme={theme.theme} />}
+        {lockScreen}
+      </>
+    );
+  }
   return (
-    <Shell
-      store={store}
-      theme={theme}
-      banner={problem}
-      account={{ email, onLeave: () => void signOut() }}
-      onAccent={rememberAccent}
-    />
+    <>
+      <Shell
+        store={store}
+        theme={theme}
+        banner={problem}
+        account={{ email, onLeave: leave }}
+        onAccent={rememberAccent}
+      />
+      {lockScreen}
+    </>
   );
 }
 

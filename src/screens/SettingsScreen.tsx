@@ -1,4 +1,6 @@
+import { Fingerprint } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { askToUnlock, canLock, isLockOn, turnLockOff, turnLockOn } from '../lock';
 import { ACCENTS, accentHex, tint, type AccentKey } from '../ui/appearance';
 import { closeDialog } from '../ui/closeDialog';
 import { ColorPanel } from '../ui/ColorPanel';
@@ -99,6 +101,8 @@ export function SettingsScreen(props: { theme: ThemeControl; account: Account; o
           </div>
         </section>
 
+        {!store.isGuest && <LockSwitch />}
+
         <section>
           <h3>Konto</h3>
           {store.isGuest ? (
@@ -130,5 +134,43 @@ export function SettingsScreen(props: { theme: ThemeControl; account: Account; o
         />
       )}
     </dialog>
+  );
+}
+
+/** The app's lock on this device. Turning it off needs the finger too. */
+function LockSwitch() {
+  const [on, setOn] = useState(isLockOn);
+  const [possible, setPossible] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => void canLock().then(setPossible), []);
+
+  const change = async () => {
+    setBusy(true);
+    setFailed(false);
+    const result = await (on ? askToUnlock() : turnLockOn());
+    if (result === 'ok' && on) turnLockOff();
+    setBusy(false);
+    setOn(isLockOn());
+    setFailed(result === 'failed');
+  };
+
+  return (
+    <section>
+      <button
+        type="button"
+        role="switch"
+        className="switch-row"
+        aria-checked={on}
+        disabled={busy || (!possible && !on)}
+        onClick={() => void change()}
+      >
+        <Fingerprint aria-hidden="true" />
+        Blokada odciskiem palca
+        <span className="switch" />
+      </button>
+      {!possible && !on && <p className="hint">Najpierw ustaw w telefonie odcisk palca albo PIN.</p>}
+      {failed && <p className="error" role="alert">Nie udało się. Spróbuj ponownie.</p>}
+    </section>
   );
 }

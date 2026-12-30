@@ -29,6 +29,9 @@ function rememberedAccent(): string {
   }
 }
 
+/** Colours of the loading screen, the same in both themes. */
+export const splashColors = () => accentShades(rememberedAccent(), 'light');
+
 /** Covers the screen for as long as it is rendered, then fades out. */
 export function Splash({ theme }: { theme: ThemeControl['theme'] }) {
   useAccent(rememberedAccent(), theme);

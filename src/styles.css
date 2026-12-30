@@ -426,6 +426,36 @@ dialog.day-calendar::backdrop { background: rgb(0 0 0 / calc(0.5 * var(--shown))
 .day-calendar-grid button[aria-current='date'] { box-shadow: 0 0 0 2px var(--text); }
 .day-calendar-grid small { font-size: 0.6875rem; }
 
+/* The lock: like the loading screen, over everything. */
+dialog.lock-screen {
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  border-radius: 0;
+  background: var(--fill);
+  color: var(--on-fill);
+  animation: none;
+}
+.lock-screen .app-name { position: absolute; inset: 50% 0 auto; font-size: 2.75rem; line-height: 1.2; text-align: center; transform: translateY(-50%); }
+.lock-actions { position: absolute; inset: auto 0 calc(48px + env(safe-area-inset-bottom)); display: grid; justify-items: center; gap: 12px; }
+.lock-screen button { min-height: 48px; border: 0; color: inherit; }
+.lock-screen button:focus-visible { outline-color: currentColor; }
+.lock-screen .lock-button { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 0 28px; border-radius: 999px; background: var(--on-fill); color: var(--fill); font-size: 1.125rem; }
+.lock-button:disabled { opacity: 0.6; }
+.lock-leave { padding: 0 20px; background: none; }
+/* Set by lock.ts while the locked app is in the background. */
+:root[data-covered] :is(#root, dialog, .cheer) { opacity: 0 !important; transition: none !important; }
+
+.switch-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 0; border: 0; background: none; text-align: left; }
+.switch-row svg { flex: none; width: 24px; height: 24px; }
+.switch-row:disabled { opacity: 0.6; }
+.switch { flex: none; width: 52px; height: 30px; margin-left: auto; padding: 3px; border: 2px solid var(--control); border-radius: 999px; transition: background-color 0.15s; }
+.switch::before { content: ''; display: block; width: 20px; height: 20px; border-radius: 50%; background: var(--control); transition: transform 0.15s; }
+[aria-checked='true'] > .switch { border-color: var(--edge); background: var(--fill); }
+[aria-checked='true'] > .switch::before { background: var(--on-fill); transform: translateX(22px); }
+
 .list { display: grid; gap: 8px; margin-top: 12px; }
 .list:empty { display: none; }
 .habit { display: flex; align-items: center; padding-left: 10px; border-radius: 18px; background: var(--surface); }
@@ -977,7 +1007,7 @@ dialog[data-closing]::backdrop { animation: fade-out 0.2s forwards; }
 
 @media (prefers-reduced-motion: reduce) {
   dialog, dialog::backdrop, .by-tap > .is-current .screen, .icon-picker, .confirm p, .hex-reveal, .tick .icon { animation: none !important; }
-  .progress span, button.tile, .date-title .icon, .app-name, .streak, .week-month { transition: none; }
+  .progress span, button.tile, .date-title .icon, .app-name, .streak, .week-month, .switch, .switch::before { transition: none; }
   [class^='cat-'], .cheer button, .finale .meme { animation: none !important; }
   .sortable { transition: none !important; }
   .is-movable:active { transform: none; }
