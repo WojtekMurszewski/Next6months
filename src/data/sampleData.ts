@@ -1,8 +1,8 @@
-import { addDays, weekStartOf, weekdayOf, yearOf } from '../logic/dates';
+import { addDays, addMonths, monthOf, weekStartOf, weekdayOf, yearOf } from '../logic/dates';
 import { isPlannedOn } from '../logic/habits';
 import { DEFAULT_PALETTE } from '../logic/palette';
 import {
-  DEFAULT_ACCENT, type AppData, type DateStr, type Days, type Habit, type WeeklyGoal, type YearGoal,
+  DEFAULT_ACCENT, type AppData, type DateStr, type Days, type Habit, type MonthGoal, type WeeklyGoal, type YearGoal,
 } from '../logic/types';
 
 const HISTORY_DAYS = 80;
@@ -65,7 +65,10 @@ export function createSampleData(today: DateStr): AppData {
   days[addDays(today, -1)]!.note = 'Dobry dzień. Trening rano, wieczorem dwa rozdziały książki.';
   days[addDays(today, -2)]!.note = 'Mało snu, ale plan prawie zrobiony.';
 
-  return { habits, weeklyGoals, yearGoals: sampleYearGoals(today), days, palette: DEFAULT_PALETTE, accent: DEFAULT_ACCENT };
+  return {
+    habits, weeklyGoals, yearGoals: sampleYearGoals(today), monthGoals: sampleMonthGoals(today), days,
+    palette: DEFAULT_PALETTE, accent: DEFAULT_ACCENT,
+  };
 }
 
 function habit(id: string, name: string, days: number[], from: DateStr): Habit {
@@ -103,5 +106,29 @@ function sampleYearGoals(today: DateStr): YearGoal[] {
     { ...goal('pool', 'Basen 40 razy', 40, 27), icon: 'waves', color: '#7fb0ff' },
     { ...goal('half', 'Przebiec półmaraton', 1, 0, year + 1), icon: 'trophy', color: '#ffa25c' },
     { ...goal('books-next', 'Przeczytać 12 książek', 12, 0, year + 1), icon: 'book', color: '#b99bff' },
+  ];
+}
+
+function sampleMonthGoals(today: DateStr): MonthGoal[] {
+  const month = monthOf(today);
+  const elapsed = Number(today.slice(8)) - 1;
+  const goal = (id: string, title: string, target: number, done: number, goalMonth = month, notes: string[] = []) => ({
+    id,
+    month: goalMonth,
+    title,
+    target,
+    entries: Array.from({ length: done }, (_, i) => ({
+      id: `${id}-${i}`,
+      // In an earlier month spread over its first four weeks.
+      date: addDays(`${goalMonth}-01`, Math.floor(((goalMonth === month ? elapsed : 28) * (i + 1)) / (done + 1))),
+      ...(notes[i] && { note: notes[i] }),
+    })),
+  });
+  return [
+    { ...goal('cinema', 'Pójść do kina', 1, 1, month, ['Seans z przyjaciółmi']), icon: 'people', color: '#f58cc0' },
+    { ...goal('recipes', 'Ugotować 4 nowe dania', 4, 2, month, ['Ramen', 'Risotto']), icon: 'cook', color: '#ffa25c' },
+    { ...goal('order', 'Uporządkować szafę', 1, 0), icon: 'home', color: '#45c4d6' },
+    { ...goal('trip', 'Wycieczka rowerowa', 2, 2, addMonths(month, -1)), icon: 'bike', color: '#52c78f' },
+    { ...goal('course', 'Skończyć kurs online', 1, 0, addMonths(month, 1)), icon: 'study', color: '#b99bff' },
   ];
 }

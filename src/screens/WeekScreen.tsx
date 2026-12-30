@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { datesWithTicks } from '../data/memory';
 import { newId } from '../data/store';
-import { weekStartOf, weekdayOf } from '../logic/dates';
+import { addDays, weekStartOf, weekdayOf } from '../logic/dates';
 import { reorder } from '../logic/order';
 import { changeEnd } from '../logic/period';
 import type { DateStr, Days, WeeklyGoal } from '../logic/types';
@@ -11,8 +11,9 @@ import {
 } from '../logic/weekly';
 import { AppearancePicker, IconTile } from '../ui/AppearancePicker';
 import { appearanceOf, tint } from '../ui/appearance';
+import { Cat } from '../ui/Cat';
 import {
-  AddButton, ConfirmButton, EditorScreen, GestureHint, InHeader, Icon, NameField, NumberField, ProgressBar,
+  AddButton, ConfirmButton, EditorScreen, GestureHint, InHeader, Icon, NameField, NumberField, ProgressBar, editOnClick,
 } from '../ui/components';
 import { WEEKDAYS, dayTitle, longDate, percent } from '../ui/format';
 import { EntryDialog } from '../ui/EntryDialog';
@@ -34,6 +35,8 @@ export function WeekScreen({ today }: { today: DateStr }) {
   const isThisWeek = weekStart === thisWeek;
   const range = tickRange(weekStart, today);
   const goals = data.weeklyGoals.filter((g) => isActiveInWeek(g, weekStart));
+  // Goals starting later still need a way to be found and edited.
+  const upcoming = isThisWeek ? data.weeklyGoals.filter((g) => g.activeFrom > addDays(thisWeek, 6)) : [];
   const total = weekProgress(goals, data.days, weekStart);
 
   const saveDays = (days: Days) => {
@@ -45,9 +48,6 @@ export function WeekScreen({ today }: { today: DateStr }) {
       <InHeader>
         <WeekRangeStrip thisWeek={thisWeek} onChange={setWeekStart} />
       </InHeader>
-      {goals.length > 0 && range === null && (
-        <p className="hint">To plan na ten tydzień. Odznaczysz go, gdy nadejdzie.</p>
-      )}
       {goals.length > 0 && (
         <section className="week-total">
           <div className="section-head">
@@ -58,7 +58,7 @@ export function WeekScreen({ today }: { today: DateStr }) {
         </section>
       )}
 
-      {goals.length === 0 && <p className="empty">W tym tygodniu nie ma celów.</p>}
+      {goals.length === 0 && <Cat pose="week" />}
       <SortableList
         ids={goals.map((g) => g.id)}
         disabled={!isThisWeek}
@@ -126,7 +126,28 @@ export function WeekScreen({ today }: { today: DateStr }) {
         })}
       </SortableList>
       {isThisWeek && goals.length > 0 && store.isGuest && <GestureHint />}
-      {isThisWeek && <AddButton label="Dodaj cel tygodniowy" onClick={() => setEditing('new')} />}
+      {upcoming.length > 0 && (
+        <section>
+          <h3>Zaczną się później</h3>
+          <ul className="list">
+            {upcoming.map((goal) => (
+              <li
+                key={goal.id}
+                className="habit is-other tinted"
+                style={tint(appearanceOf(goal, 'weekly').color)}
+                onClick={editOnClick(() => setEditing(goal))}
+              >
+                <IconTile item={goal} kind="weekly" name={goal.name} onEdit={() => setEditing(goal)} />
+                <span className="name">
+                  {goal.name}
+                  <small>{targetInWeek(goal, thisWeek)} × w tygodniu, od {longDate(weekStartOf(goal.activeFrom))}</small>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {weekStart >= thisWeek && <AddButton label="Dodaj cel tygodniowy" onClick={() => setEditing('new')} />}
 
       {ticking && range && (
         <EntryDialog
@@ -148,6 +169,7 @@ export function WeekScreen({ today }: { today: DateStr }) {
         <WeeklyGoalDialog
           goal={editing === 'new' ? null : editing}
           today={today}
+          defaultStart={weekStart > today ? weekStart : today}
           onClose={() => setEditing(null)}
         />
       )}
@@ -155,7 +177,7 @@ export function WeekScreen({ today }: { today: DateStr }) {
   );
 }
 
-function WeeklyGoalDialog(props: { goal: WeeklyGoal | null; today: DateStr; onClose: () => void }) {
+function WeeklyGoalDialog(props: { goal: WeeklyGoal | null; today: DateStr; defaultStart: DateStr; onClose: () => void }) {
   const { goal, today } = props;
   const { store, data } = useStore();
   const thisWeek = weekStartOf(today);
@@ -163,7 +185,7 @@ function WeeklyGoalDialog(props: { goal: WeeklyGoal | null; today: DateStr; onCl
   const [name, setName] = useState(goal?.name ?? '');
   const [target, setTarget] = useState(initialTarget);
   const [look, setLook] = useState(() => appearanceOf(goal, 'weekly'));
-  const [saved] = useState(() => periodOf(goal, today, true));
+  const [saved] = useState(() => periodOf(goal, props.defaultStart, true));
   const [period, setPeriod] = useState(saved);
   const tickDates = goal ? datesWithTicks(data.days, 'weekly', goal.id) : [];
 
@@ -190,13 +212,12 @@ function WeeklyGoalDialog(props: { goal: WeeklyGoal | null; today: DateStr; onCl
       <NameField label="Nazwa" value={name} onChange={setName} />
       <AppearancePicker value={look} onChange={setLook} />
       <NumberField label="Ile razy w tygodniu" value={target} min={1} max={MAX_WEEKLY_TARGET} onChange={setTarget} />
-      {goal && <p className="hint">Nowa liczba obowiązuje od tego tygodnia. Wcześniejsze zostają bez zmian.</p>}
       <PeriodFields value={period} saved={saved} tickDates={tickDates} today={today} weekly onChange={setPeriod} />
       {goal && (
         <div className="dialog-extra">
           {saved.end && saved.end < today && (
             <p className="hint">
-              Zakończony {longDate(saved.end)}. Wróci na listę, gdy ustawisz „Do kiedy” na „Bez końca”.
+              Zakończony {longDate(saved.end)}
             </p>
           )}
           <ConfirmButton

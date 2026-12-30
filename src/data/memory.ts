@@ -1,5 +1,5 @@
-import type { AppData, DateStr, Day, Days } from '../logic/types';
-import type { ListName } from './store';
+import type { AppData, DateStr, Day, Days, Goal } from '../logic/types';
+import { listOfGoal, type ListName } from './store';
 
 type Kind = 'habits' | 'weekly';
 
@@ -30,6 +30,17 @@ export function upsert<T extends { id: string }>(items: T[], item: T): T[] {
 
 export function without<T extends { id: string }>(items: T[], id: string): T[] {
   return items.filter((i) => i.id !== id);
+}
+
+/** A yearly or monthly goal saved in its own list. */
+export function withGoal(data: AppData, goal: Goal): Partial<AppData> {
+  const list = listOfGoal(goal);
+  return { [list]: upsert<Goal>(data[list], goal) };
+}
+
+export function withoutGoal(data: AppData, goal: Goal): Partial<AppData> {
+  const list = listOfGoal(goal);
+  return { [list]: without<Goal>(data[list], goal.id) };
 }
 
 export function withOrder(data: AppData, list: ListName, positions: Record<string, number>) {

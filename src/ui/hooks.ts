@@ -20,6 +20,7 @@ export function useStore() {
       habits: sortByOrder(raw.habits),
       weeklyGoals: sortByOrder(raw.weeklyGoals),
       yearGoals: sortByOrder(raw.yearGoals),
+      monthGoals: sortByOrder(raw.monthGoals),
     }),
     [raw],
   );

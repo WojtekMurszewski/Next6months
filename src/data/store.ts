@@ -1,6 +1,9 @@
-import type { AppData, DateStr, Day, Habit, WeeklyGoal, YearGoal } from '../logic/types';
+import type { AppData, DateStr, Day, Goal, Habit, WeeklyGoal } from '../logic/types';
 
-export type ListName = 'habits' | 'weeklyGoals' | 'yearGoals';
+export type ListName = 'habits' | 'weeklyGoals' | 'yearGoals' | 'monthGoals';
+
+/** Where a yearly or monthly goal is kept. */
+export const listOfGoal = (goal: Goal) => ('month' in goal ? 'monthGoals' : 'yearGoals');
 
 /** Where the data lives: in memory for guests, in Firestore for the owner. */
 export interface DataStore {
@@ -10,7 +13,7 @@ export interface DataStore {
   subscribe(listener: () => void): () => void;
   saveHabit(habit: Habit): void;
   saveWeeklyGoal(goal: WeeklyGoal): void;
-  saveYearGoal(goal: YearGoal): void;
+  saveGoal(goal: Goal): void;
   saveDay(date: DateStr, day: Day): void;
   /** Positions by item id, see reorder() in logic/order.ts. */
   saveOrder(list: ListName, positions: Record<string, number>): void;
@@ -19,7 +22,7 @@ export interface DataStore {
   /** Deleting also removes the item's ticks from every day. */
   deleteHabit(id: string): void;
   deleteWeeklyGoal(id: string): void;
-  deleteYearGoal(id: string): void;
+  deleteGoal(goal: Goal): void;
 }
 
 /**

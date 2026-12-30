@@ -84,7 +84,9 @@ describe('firestore store', () => {
     const yearGoal = { id: 'y', year: 2026, title: 'Rysy', target: 1, entries: [{ id: 'e', date: '2026-07-01' }] };
     store.saveHabit(habit);
     store.saveWeeklyGoal(goal);
-    store.saveYearGoal(yearGoal);
+    const monthGoal = { id: 'm', month: '2026-12', title: 'Kino', target: 1, entries: [{ id: 'e', date: '2026-12-01', note: 'x' }] };
+    store.saveGoal(yearGoal);
+    store.saveGoal(monthGoal);
     store.saveDay('2026-12-23', { habits: { h: true }, weekly: { g: 2 }, note: 'n' });
     await vi.waitFor(async () => expect(await read('users/owner/days/2026-12-23')).toBeDefined());
     store.close();
@@ -94,8 +96,12 @@ describe('firestore store', () => {
       habits: [habit],
       weeklyGoals: [goal],
       yearGoals: [yearGoal],
+      monthGoals: [monthGoal],
       days: { '2026-12-23': { habits: { h: true }, weekly: { g: 2 }, note: 'n' } },
     });
+    again.deleteGoal(monthGoal);
+    await vi.waitFor(async () => expect(await read('users/owner/monthGoals/m')).toBeUndefined());
+    expect(await read('users/owner/yearGoals/y')).toBeDefined();
     again.close();
   });
 

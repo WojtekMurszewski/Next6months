@@ -5,8 +5,8 @@ import { DateField } from './DateField';
 import { longDate } from './format';
 
 /** The period shown in the editor; weekly goals always cover whole weeks. */
-export function periodOf(item: Habit | WeeklyGoal | null, today: DateStr, weekly = false): Period {
-  const start = item?.activeFrom ?? today;
+export function periodOf(item: Habit | WeeklyGoal | null, defaultStart: DateStr, weekly = false): Period {
+  const start = item?.activeFrom ?? defaultStart;
   return { start: weekly ? weekStartOf(start) : start, end: item && endOf(item) };
 }
 
@@ -23,7 +23,7 @@ export function PeriodFields(props: {
 }) {
   const { value, saved, tickDates, today, weekly } = props;
   const { start, end } = value;
-  const latest = latestStart(tickDates, today);
+  const latest = latestStart(tickDates);
   const earliest = earliestEnd(tickDates, start);
   const note = (limit: string | false) =>
     [weekly && 'Cel obejmuje całe tygodnie, od poniedziałku do niedzieli.', limit].filter(Boolean).join(' ') || undefined;
@@ -34,8 +34,8 @@ export function PeriodFields(props: {
           label="Od kiedy"
           value={start}
           min={MIN_START}
-          max={end && end < latest ? end : latest}
-          note={note(latest < today && `Nie później niż ${longDate(latest)}, bo wtedy jest pierwsze odznaczenie.`)}
+          max={end && (!latest || end < latest) ? end : latest ?? undefined}
+          note={note(latest !== null && `Nie później niż ${longDate(latest)}, bo wtedy jest pierwsze odznaczenie.`)}
           onChange={(date) => date && props.onChange({ start: weekly ? weekStartOf(date) : date, end })}
         />
         <DateField
@@ -47,15 +47,12 @@ export function PeriodFields(props: {
           onChange={(date) => props.onChange({ start, end: date && weekly ? addDays(weekStartOf(date), 6) : date })}
         />
       </div>
-      {start < saved.start && (
+      {start < saved.start && start < today && (
         <p className="hint">
           {weekly
             ? 'Wcześniejsze tygodnie bez odznaczeń będą miały 0%.'
             : 'Wcześniejsze dni bez odznaczenia będą liczone jako niezrobione.'}
         </p>
-      )}
-      {end && end !== saved.end && (
-        <p className="hint">Po tym {weekly ? 'tygodniu cel' : 'dniu nawyk'} zniknie z listy. Historia zostaje.</p>
       )}
       {saved.end && saved.end < today && (!end || end > saved.end) && (
         <p className="hint">

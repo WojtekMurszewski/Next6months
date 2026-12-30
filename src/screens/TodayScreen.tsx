@@ -11,6 +11,7 @@ import { changeEnd } from '../logic/period';
 import type { DateStr, Habit } from '../logic/types';
 import { AppearancePicker, IconTile } from '../ui/AppearancePicker';
 import { appearanceOf, tint } from '../ui/appearance';
+import { Cat } from '../ui/Cat';
 import {
   AddButton, ConfirmButton, EditorScreen, GestureHint, InHeader, Icon, NameField, editOnClick,
 } from '../ui/components';
@@ -40,7 +41,7 @@ export function TodayScreen({ today }: { today: DateStr }) {
   const locked = oldDay.isLocked(selected);
   const planned = plannedHabits(data.habits, selected);
   const doneCount = planned.filter((h) => isDone(data.days, h.id, selected)).length;
-  // Habits not scheduled today still need a way to be edited.
+  // Habits not scheduled today, or starting later, still need a way to be edited.
   const others = isToday
     ? data.habits.filter((h) => !planned.includes(h) && (!h.archivedFrom || h.archivedFrom > today))
     : [];
@@ -92,17 +93,9 @@ export function TodayScreen({ today }: { today: DateStr }) {
           {planned.length > 0 && !isFuture && <span className="count">{doneCount} z {planned.length}</span>}
         </div>
         {locked && (
-          <p className="hint">
-            Starszy dzień jest zabezpieczony przed przypadkową zmianą.{' '}
-            <button type="button" className="link" onClick={() => oldDay.guard(selected, () => {})}>
-              Odblokuj
-            </button>
-          </p>
+          <button type="button" className="link" onClick={() => oldDay.guard(selected, () => {})}>Odblokuj</button>
         )}
-        {isFuture && planned.length > 0 && (
-          <p className="hint">To plan na ten dzień. Odznaczysz go, gdy nadejdzie.</p>
-        )}
-        {planned.length === 0 && <p className="empty">Na ten dzień nie ma zaplanowanych nawyków.</p>}
+        {planned.length === 0 && <Cat pose="today" />}
         <SortableList
           ids={planned.map((h) => h.id)}
           disabled={!isToday}
@@ -151,12 +144,10 @@ export function TodayScreen({ today }: { today: DateStr }) {
             Zamknij dzień
           </button>
         )}
-        {isToday && store.isGuest && (
-          <p className="hint">
-            Dotknij pola raz: udało się, drugi raz: nie udało się. „Zamknij dzień” oznacza resztę jako ×.
-          </p>
+        {isToday && planned.length > 0 && store.isGuest && (
+          <p className="hint">Dotknij pola drugi raz, gdy się nie udało.</p>
         )}
-        {isToday && store.isGuest && <GestureHint />}
+        {isToday && planned.length > 0 && store.isGuest && <GestureHint />}
         {others.length > 0 && (
           <>
             <h3>W inne dni</h3>
@@ -171,14 +162,17 @@ export function TodayScreen({ today }: { today: DateStr }) {
                   <IconTile item={habit} kind="habit" name={habit.name} onEdit={() => setEditing(habit)} />
                   <span className="name">
                     {habit.name}
-                    <small>{describeDays(habit.schedule.at(-1)?.days ?? [])}</small>
+                    <small>
+                      {describeDays(habit.schedule.at(-1)?.days ?? [])}
+                      {habit.activeFrom > today && `, od ${longDate(habit.activeFrom)}`}
+                    </small>
                   </span>
                 </li>
               ))}
             </ul>
           </>
         )}
-        {isToday && <AddButton label="Dodaj nawyk" onClick={() => setEditing('new')} />}
+        {(isToday || isFuture) && <AddButton label="Dodaj nawyk" onClick={() => setEditing('new')} />}
       </section>
 
       {!isFuture && (
@@ -199,6 +193,7 @@ export function TodayScreen({ today }: { today: DateStr }) {
         <HabitDialog
           habit={editing === 'new' ? null : editing}
           today={today}
+          defaultStart={isFuture ? selected : today}
           onClose={() => setEditing(null)}
         />
       )}
@@ -210,14 +205,14 @@ function describeDays(days: number[]): string {
   return days.length === 7 ? 'codziennie' : days.map((d) => WEEKDAYS[d]).join(', ');
 }
 
-function HabitDialog(props: { habit: Habit | null; today: DateStr; onClose: () => void }) {
+function HabitDialog(props: { habit: Habit | null; today: DateStr; defaultStart: DateStr; onClose: () => void }) {
   const { habit, today } = props;
   const { store, data } = useStore();
   const initialDays = habit?.schedule.at(-1)?.days ?? [0, 1, 2, 3, 4, 5, 6];
   const [name, setName] = useState(habit?.name ?? '');
   const [days, setDays] = useState(initialDays);
   const [look, setLook] = useState(() => appearanceOf(habit, 'habit'));
-  const [saved] = useState(() => periodOf(habit, today));
+  const [saved] = useState(() => periodOf(habit, props.defaultStart));
   const [period, setPeriod] = useState(saved);
   const tickDates = habit ? datesWithTicks(data.days, 'habits', habit.id) : [];
   const markedToday = habit !== null && isMarked(data.days, habit.id, today);
@@ -263,13 +258,12 @@ function HabitDialog(props: { habit: Habit | null; today: DateStr; onClose: () =
           Zaznacz codziennie
         </button>
       </fieldset>
-      {habit && <p className="hint">Zmiana dni działa od {markedToday && !days.includes(weekdayOf(today)) ? 'jutra' : 'dziś'}. Historia zostaje bez zmian.</p>}
       <PeriodFields value={period} saved={saved} tickDates={tickDates} today={today} onChange={setPeriod} />
       {habit && (
         <div className="dialog-extra">
           {saved.end && saved.end < today && (
             <p className="hint">
-              Zakończony {longDate(saved.end)}. Wróci na listę, gdy ustawisz „Do kiedy” na „Bez końca”.
+              Zakończony {longDate(saved.end)}
             </p>
           )}
           <ConfirmButton

@@ -31,6 +31,12 @@ const data: AppData = {
     yearGoal('earlier', 2, '2026-10-02', '2026-11-02'),
     yearGoal('finished', 2, '2026-12-08', '2026-03-01'),
   ],
+  monthGoals: [
+    { id: 'dec', month: '2026-12', title: 'dec', target: 2, entries: [{ id: 'd', date: '2026-12-05', note: 'kino' }] },
+    { id: 'nov', month: '2026-11', title: 'nov', target: 2, entries: [{ id: 'n', date: '2026-11-05' }] },
+    { id: 'done', month: '2026-12', title: 'done', target: 1, entries: [{ id: 'x', date: '2026-12-06' }] },
+    { id: 'empty', month: '2026-12', title: 'empty', target: 1, entries: [] },
+  ],
   days, palette: [], accent: 'green',
 };
 
@@ -64,6 +70,11 @@ describe('buildReport', () => {
     expect(october.yearGoals).toMatchObject([{ goal: { id: 'earlier' }, count: 1, isCompleted: false }]);
     expect(october).toMatchObject({ isPartial: false, habits: [], weekly: [], habitRatio: null, kept: { count: 0, of: 0 } });
     expect(buildReport(data, 'year', '2026-10', today).yearGoals[0]!.goal.id).toBe('earlier');
+  });
+  it('shows monthly goals with a tick, completed first, then by month', () => {
+    expect(report.monthGoals.map((g) => g.goal.id)).toEqual(['done', 'dec']);
+    expect(report.monthGoals[1]).toMatchObject({ count: 1, entries: [{ note: 'kino' }] });
+    expect(buildReport(data, 'quarter', '2026-12', today).monthGoals.map((g) => g.goal.id)).toEqual(['done', 'nov', 'dec']);
   });
   it('has results by month for longer periods', () => {
     const quarter = buildReport(data, 'quarter', '2026-10', today);

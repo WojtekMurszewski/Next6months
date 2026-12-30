@@ -171,13 +171,13 @@ export function ColorPanel(props: {
           )}
         </div>
         {adding ? (
-          <p className="hint" role="status">{hint || 'Ustaw kolor niżej, a potem dotknij „Dodaj”.'}</p>
+          hint && <p className="hint" role="status">{hint}</p>
         ) : edit ? (
           <>
             <p className="hint">
               {restoring
                 ? 'Wrócą domyślne kolory, a własne znikną z palety. Kolory zadań się nie zmienią.'
-                : 'Dotknij koloru, a potem zmień go niżej albo usuń. Kolory zadań się nie zmienią.'}
+                : 'Dotknij koloru, aby go zmienić'}
             </p>
             <div className="palette-actions">
               <button type="button" className="button danger" disabled={palette.length <= MIN_COLORS} onClick={remove}>

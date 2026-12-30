@@ -160,7 +160,7 @@ export function firstMonth(data: AppData, today: DateStr): MonthStr {
     ...data.habits.map((h) => h.activeFrom),
     // A week belongs to the month of its Thursday.
     ...data.weeklyGoals.map((g) => addDays(weekStartOf(g.activeFrom), 3)),
-    ...data.yearGoals.flatMap((g) => g.entries.map((e) => e.date)),
+    ...[...data.yearGoals, ...data.monthGoals].flatMap((g) => g.entries.map((e) => e.date)),
     ...Object.keys(data.days).filter((d) => isFilled(data.days[d])),
   ];
   return monthOf(dates.reduce((a, b) => (b < a ? b : a), today));

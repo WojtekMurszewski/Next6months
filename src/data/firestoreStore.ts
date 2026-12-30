@@ -4,8 +4,8 @@ import {
 } from 'firebase/firestore';
 import { DEFAULT_PALETTE, normalizePalette } from '../logic/palette';
 import { DEFAULT_ACCENT, EMPTY_DAY, type Day, type Days } from '../logic/types';
-import { createMemory, datesWithTicks, upsert, withOrder, without, withoutTicks } from './memory';
-import type { DataStore } from './store';
+import { createMemory, datesWithTicks, upsert, withGoal, withOrder, without, withoutGoal, withoutTicks } from './memory';
+import { listOfGoal, type DataStore } from './store';
 
 /** Firestore allows 500 writes in one batch. */
 const BATCH_SIZE = 450;
@@ -45,6 +45,7 @@ export function createFirestoreStore(db: Firestore, uid: string, callbacks: Call
     habits: [],
     weeklyGoals: [],
     yearGoals: [],
+    monthGoals: [],
     days: {},
     palette: DEFAULT_PALETTE,
     accent: DEFAULT_ACCENT,
@@ -56,7 +57,7 @@ export function createFirestoreStore(db: Firestore, uid: string, callbacks: Call
   // Offline, these promises stay pending until the connection is back; never await them in the UI.
   const run = (write: Promise<void>) => void write.catch(callbacks.onError);
 
-  const waiting = new Set(['habits', 'weeklyGoals', 'yearGoals', 'days', 'appearance']);
+  const waiting = new Set(['habits', 'weeklyGoals', 'yearGoals', 'monthGoals', 'days', 'appearance']);
   const arrived = (name: string) => {
     if (waiting.delete(name) && waiting.size === 0) callbacks.onReady();
   };
@@ -76,6 +77,7 @@ export function createFirestoreStore(db: Firestore, uid: string, callbacks: Call
     listen('habits', (s) => update({ habits: items(s) })),
     listen('weeklyGoals', (s) => update({ weeklyGoals: items(s) })),
     listen('yearGoals', (s) => update({ yearGoals: items(s) })),
+    listen('monthGoals', (s) => update({ monthGoals: items(s) })),
     listen('days', (s) => {
       const days: Days = {};
       for (const d of s.docs) days[d.id] = { ...EMPTY_DAY, ...d.data() };
@@ -131,9 +133,9 @@ export function createFirestoreStore(db: Firestore, uid: string, callbacks: Call
       update({ weeklyGoals: upsert(getData().weeklyGoals, goal) });
       saveItem('weeklyGoals', goal);
     },
-    saveYearGoal(goal) {
-      update({ yearGoals: upsert(getData().yearGoals, goal) });
-      saveItem('yearGoals', goal);
+    saveGoal(goal) {
+      update(withGoal(getData(), goal));
+      saveItem(listOfGoal(goal), goal);
     },
     saveDay(date, day) {
       const patch = dayPatch(getData().days[date] ?? EMPTY_DAY, day, deleteField);
@@ -166,9 +168,9 @@ export function createFirestoreStore(db: Firestore, uid: string, callbacks: Call
       update({ weeklyGoals: without(getData().weeklyGoals, id) });
       deleteWithTicks('weeklyGoals', 'weekly', id);
     },
-    deleteYearGoal(id) {
-      update({ yearGoals: without(getData().yearGoals, id) });
-      run(deleteDoc(doc(path('yearGoals'), id)));
+    deleteGoal(goal) {
+      update(withoutGoal(getData(), goal));
+      run(deleteDoc(doc(path(listOfGoal(goal)), goal.id)));
     },
   };
 }

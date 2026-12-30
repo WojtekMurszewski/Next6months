@@ -11,6 +11,7 @@ import { firebase } from './firebase';
 import { toDateStr } from './logic/dates';
 import { filledStreak } from './logic/stats';
 import type { DateStr } from './logic/types';
+import { MonthScreen } from './screens/MonthScreen';
 import { SettingsScreen, type Account } from './screens/SettingsScreen';
 import { StartScreen } from './screens/StartScreen';
 import { SummaryScreen } from './screens/SummaryScreen';
@@ -23,10 +24,11 @@ import { DataContext, StoreContext, useAccent, useTheme, useToday, type ThemeCon
 import { Splash, rememberAccent } from './ui/splash';
 import { usePageSwipe } from './ui/usePageSwipe';
 
-type Tab = 'year' | 'today' | 'week' | 'summary';
+type Tab = 'year' | 'month' | 'today' | 'week' | 'summary';
 
 const TABS: { id: Tab; label: string; icon: IconName }[] = [
   { id: 'year', label: 'Rok', icon: 'year' },
+  { id: 'month', label: 'Miesiąc', icon: 'month' },
   { id: 'today', label: 'Dziś', icon: 'today' },
   { id: 'week', label: 'Tydzień', icon: 'week' },
   { id: 'summary', label: 'Podsumowanie', icon: 'summary' },
@@ -47,6 +49,7 @@ interface Place {
 
 const SCREENS = {
   year: YearScreen,
+  month: MonthScreen,
   today: TodayScreen,
   week: WeekScreen,
   summary: SummaryScreen,
@@ -131,7 +134,7 @@ function Shell(props: {
 }) {
   const today = useToday();
   const [{ tab, visits, swiped }, setPlace] = useState<Place>({
-    tab: 'today', visits: { year: 0, today: 0, week: 0, summary: 0 }, swiped: true,
+    tab: 'today', visits: { year: 0, month: 0, today: 0, week: 0, summary: 0 }, swiped: true,
   });
   const [settings, setSettings] = useState(false);
   const pages = useRef<HTMLDivElement>(null);
@@ -146,7 +149,7 @@ function Shell(props: {
   const laterStreak = useDeferredValue(streak);
 
   /**
-   * Leaving a page resets it, so it opens again on the current day, week or year. After a swipe
+   * Leaving a page resets it, so it opens again on the current day, week, month or year. After a swipe
    * that waits a moment: drawing a page anew would hold up the next swipe.
    */
   const left = useRef(new Set<Tab>());
@@ -228,7 +231,7 @@ function Shell(props: {
             aria-current={t.id === tab ? 'page' : undefined}
             onClick={() => open(t.id, false)}
           >
-            <Icon name={t.icon} />
+            <span className="nav-icon"><Icon name={t.icon} /></span>
             {t.label}
           </button>
         ))}

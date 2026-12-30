@@ -15,6 +15,7 @@ const PATHS = {
   move: 'M12 4v16M8 8l4-4 4 4M8 16l4 4 4-4',
   edit: 'M4 20h4L19 9l-4-4L4 16v4zM13 7l4 4',
   year: 'M5 21V4M5 5h13l-3 4 3 4H5',
+  month: 'M12 3.8l2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z',
   today: 'M12 3a9 9 0 100 18 9 9 0 000-18zM8 12.3l2.8 2.8L16 9.8',
   week: 'M4 6h16v14H4zM4 10.5h16M8.5 3.5V7M15.5 3.5V7',
   summary: 'M4 4h6.5v6.5H4zM13.5 4H20v6.5h-6.5zM4 13.5h6.5V20H4zM13.5 13.5H20V20h-6.5z',
@@ -84,7 +85,7 @@ export function editOnClick(onEdit: () => void) {
 
 /** Shown to guests only; the owner already knows. */
 export function GestureHint() {
-  return <p className="hint">Dotknij wiersza, aby edytować. Przytrzymaj go, aby zmienić kolejność.</p>;
+  return <p className="hint">Dotknij, aby edytować. Przytrzymaj, aby przesunąć.</p>;
 }
 
 /** Only a plus; the label is for screen readers. */

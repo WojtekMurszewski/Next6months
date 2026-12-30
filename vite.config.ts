@@ -17,7 +17,7 @@ export default defineConfig({
         id: '/',
         name: 'Next6months',
         short_name: 'Next6months',
-        description: 'Cele roczne, cele tygodniowe, nawyki i notatki.',
+        description: 'Cele roczne, miesięczne i tygodniowe, nawyki i notatki.',
         lang: 'pl',
         start_url: '/',
         display: 'standalone',

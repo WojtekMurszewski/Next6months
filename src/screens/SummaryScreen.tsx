@@ -9,6 +9,7 @@ import type { DateStr } from '../logic/types';
 import { isActiveInWeek } from '../logic/weekly';
 import { ItemIcon } from '../ui/AppearancePicker';
 import { appearanceOf, tint, type ItemKind } from '../ui/appearance';
+import { Cat } from '../ui/Cat';
 import { InHeader, ProgressBar } from '../ui/components';
 import { changeText, monthName, monthTitle, percent, weekRange } from '../ui/format';
 import { HabitSheet, WeeklyGoalSheet } from '../ui/MonthSheets';
@@ -34,6 +35,9 @@ export function SummaryScreen({ today }: { today: DateStr }) {
   const weeks = monthWeeks(month);
   const habits = data.habits.filter((h) => dates.some((d) => isActiveOn(h, d)));
   const goals = data.weeklyGoals.filter((g) => weeks.some((w) => w <= today && isActiveInWeek(g, w)));
+  // Nothing to show here, and nothing for the report either.
+  const isEmpty = habits.length === 0 && goals.length === 0
+    && ![...data.yearGoals, ...data.monthGoals].some((g) => g.entries.some((e) => monthOf(e.date) === month));
   const openHabit = habits.find((h) => h.id === openId);
   const openGoal = goals.find((g) => g.id === openId);
   const close = () => setOpenId(null);
@@ -56,14 +60,15 @@ export function SummaryScreen({ today }: { today: DateStr }) {
           onChange={(i) => setMonth(addMonths(first, i))}
         />
       </InHeader>
-      <div className="segments" role="group" aria-label="Co pokazać">
+      {isEmpty && <Cat pose="summary" />}
+      {!isEmpty && <div className="segments" role="group" aria-label="Co pokazać">
         {VIEWS.map(([key, label]) => (
           <button key={key} type="button" aria-pressed={view === key} onClick={() => setView(key)}>{label}</button>
         ))}
-      </div>
+      </div>}
 
-      {view === 'day' && (habits.length === 0 ? (
-        <p className="empty">W tym miesiącu nie było nawyków.</p>
+      {!isEmpty && view === 'day' && (habits.length === 0 ? (
+        <Cat pose="summary" caption="Kot szukał, ale nic tu jeszcze nie ma." />
       ) : (
         <>
           <MonthTotal result={habitMonth(data.habits, data.days, month, today)} view={view} />
@@ -86,8 +91,8 @@ export function SummaryScreen({ today }: { today: DateStr }) {
         </>
       ))}
 
-      {view === 'week' && (goals.length === 0 ? (
-        <p className="empty">W tym miesiącu nie było celów tygodniowych.</p>
+      {!isEmpty && view === 'week' && (goals.length === 0 ? (
+        <Cat pose="summary" caption="Kot szukał, ale nic tu jeszcze nie ma." />
       ) : (
         <>
           <MonthTotal result={weeklyMonth(data.weeklyGoals, data.days, month, today)} view={view} />
@@ -105,7 +110,9 @@ export function SummaryScreen({ today }: { today: DateStr }) {
         </>
       ))}
 
-      <button type="button" className="button report-button" onClick={() => setReporting(true)}>Pobierz raport</button>
+      <button type="button" className="button report-button" disabled={isEmpty} onClick={() => setReporting(true)}>
+        Pobierz raport
+      </button>
 
       {openHabit && <HabitSheet habit={openHabit} days={data.days} month={month} today={today} onClose={close} />}
       {openGoal && <WeeklyGoalSheet goal={openGoal} days={data.days} month={month} today={today} onClose={close} />}

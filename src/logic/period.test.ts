@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createHabit, isPlannedOn } from './habits';
+import { changeSchedule, changeStart, createHabit, dayStatus, isPlannedOn } from './habits';
 import { changeEnd, earliestEnd, endOf, latestStart } from './period';
 import { createWeeklyGoal, isActiveInWeek, targetInWeek } from './weekly';
 
@@ -7,9 +7,9 @@ const today = '2026-12-24'; // Thursday
 const habit = createHabit('a', 'a', [0, 1, 2, 3, 4, 5, 6], '2026-12-01');
 
 describe('limits', () => {
-  it('keep the start up to today and the first tick', () => {
-    expect(latestStart([], today)).toBe(today);
-    expect(latestStart(['2026-12-12', '2026-12-10'], today)).toBe('2026-12-10');
+  it('keep the start up to the first tick, also in the future without any', () => {
+    expect(latestStart([])).toBeNull();
+    expect(latestStart(['2026-12-12', '2026-12-10'])).toBe('2026-12-10');
   });
   it('keep the end after the start and the last tick', () => {
     expect(earliestEnd([], '2026-12-05')).toBe('2026-12-05');
@@ -49,5 +49,19 @@ describe('period of a weekly goal', () => {
     const g = changeEnd(createWeeklyGoal('g', 'g', 3, '2026-12-01'), '2026-12-20');
     expect(isActiveInWeek(g, '2026-12-21')).toBe(false);
     expect(isActiveInWeek(changeEnd(g, null), '2026-12-21')).toBe(true);
+  });
+});
+
+describe('a habit starting in the future', () => {
+  const later = createHabit('b', 'b', [0, 1, 2, 3, 4, 5, 6], '2027-01-04');
+  it('is planned only from its first day', () => {
+    expect(['2026-12-24', '2027-01-03', '2027-01-04'].map((d) => isPlannedOn(later, d))).toEqual([false, false, true]);
+    expect(dayStatus([later], {}, today)).toBe('unplanned');
+  });
+  it('keeps its start when the weekdays change, and can be moved both ways', () => {
+    const mondays = changeSchedule(later, [0], today, false);
+    expect(['2026-12-28', '2027-01-04', '2027-01-05'].map((d) => isPlannedOn(mondays, d))).toEqual([false, true, false]);
+    expect(isPlannedOn(changeStart(mondays, '2026-12-28'), '2026-12-28')).toBe(true);
+    expect(isPlannedOn(changeStart(mondays, '2027-01-11'), '2027-01-04')).toBe(false);
   });
 });

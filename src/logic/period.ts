@@ -21,9 +21,9 @@ export function changeEnd<T extends { archivedFrom?: DateStr }>(item: T, end: Da
   return (end ? { ...rest, archivedFrom: addDays(end, 1) } : rest) as T;
 }
 
-/** Latest allowed first day: today, or the first tick, so that no tick ends up before the start. */
-export function latestStart(tickDates: DateStr[], today: DateStr): DateStr {
-  return tickDates.reduce((first, d) => (d < first ? d : first), today);
+/** Latest allowed first day: the first tick, so that no tick ends up before the start. Null without a limit. */
+export function latestStart(tickDates: DateStr[]): DateStr | null {
+  return tickDates.reduce<DateStr | null>((first, d) => (first === null || d < first ? d : first), null);
 }
 
 /** Earliest allowed last day: the first day, or the last tick if there is any. */

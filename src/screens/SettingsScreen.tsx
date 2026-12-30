@@ -81,7 +81,6 @@ export function SettingsScreen(props: { theme: ThemeControl; account: Account; o
             {custom ? <span className="swatch" /> : <Icon name="plus" />}
             Własny kolor
           </button>
-          <p className="hint">Kolory Twoich zadań się nie zmienią.</p>
         </section>
 
         <section>

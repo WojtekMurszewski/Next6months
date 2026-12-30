@@ -206,15 +206,18 @@ header:has(.week-month.is-shown) :is(.app-name, .streak) { opacity: 0; transitio
   font-size: 0.875rem;
 }
 
+/* Black in both modes and with every app colour. As wide as the column on a computer. */
 nav {
+  --accent: #ffffff;
   position: fixed;
   inset: auto 0 0;
   z-index: 1;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  padding: 6px max(8px, calc(50% - 240px)) calc(6px + env(safe-area-inset-bottom));
-  border-top: 1px solid var(--line);
-  background: var(--surface);
+  grid-template-columns: repeat(5, 1fr);
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 8px 8px calc(6px + env(safe-area-inset-bottom));
+  background: #000000;
 }
 nav button {
   display: grid;
@@ -225,11 +228,12 @@ nav button {
   border: 0;
   border-radius: 12px;
   background: none;
-  color: var(--muted);
+  color: #a8a8a8;
   font-size: 0.75rem;
 }
-nav button[aria-current] { color: var(--accent); font-weight: 700; }
-
+.nav-icon { display: grid; padding: 3px 14px; border-radius: 999px; }
+nav button[aria-current] { color: #ffffff; }
+nav button[aria-current] .nav-icon { background: #333333; }
 
 /* The arrows fill the side margins, which leaves each day 44 px on a 360 px screen. */
 .strip-row { display: grid; grid-template-columns: 24px 1fr 24px; height: 80px; margin: 4px -16px 0; }
@@ -315,6 +319,37 @@ nav button[aria-current] { color: var(--accent); font-weight: 700; }
 .empty { padding: 16px 0; font-size: 1rem; }
 .error { color: var(--danger); font-size: 0.875rem; }
 section > h3 { margin-top: 20px; color: var(--muted); font-size: 0.875rem; }
+
+/*
+ * With nothing planned the page fills the screen exactly: the cat is in the middle of the free
+ * space and the button right above the bottom bar. 158 px: the header with its margin, 88 px: the
+ * bottom padding of #root. Counted from the window, so it is the same on a neighbouring page.
+ */
+.page-content:has(.cat) {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100dvh - 246px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+}
+.page-content:has(.cat) .screen, section:has(> .cat) { display: flex; flex: 1; flex-direction: column; }
+.cat { display: grid; flex: 1; align-content: center; justify-items: center; gap: 20px; padding: 24px 0; }
+.cat svg { width: min(84%, 280px); }
+.cat-tail { animation: cat-tail 4s ease-in-out infinite; }
+.cat-nudge { animation: cat-nudge 5s ease-in-out infinite; }
+.cat-page { animation: cat-page 5s ease-in-out infinite; }
+.cat-kick { animation: cat-kick 6s ease-in-out infinite; }
+.cat-lens { animation: cat-lens 5s ease-in-out infinite; }
+.cat-z { animation: cat-z 4s ease-in-out infinite; }
+.cat-z + .cat-z { animation-delay: 0.8s; }
+/* Out of sight, or while the page is moved, nothing is animated. */
+.page:not(.is-current) [class^='cat-'], .is-swiping [class^='cat-'] { animation-play-state: paused; }
+@keyframes cat-tail { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(7deg); } }
+/* Two nudges, then a rest; the page follows the paw. */
+@keyframes cat-nudge { 0%, 40%, 100% { transform: none; } 8%, 24% { transform: rotate(7deg); } 16%, 32% { transform: rotate(-3deg); } }
+@keyframes cat-page { 0%, 6%, 52%, 100% { transform: none; } 18%, 34% { transform: rotate(-4deg); } 26%, 42% { transform: rotate(2deg); } }
+@keyframes cat-kick { 0%, 60%, 76%, 92%, 100% { transform: none; } 68%, 84% { transform: rotate(13deg); } }
+@keyframes cat-lens { 0%, 100% { transform: none; } 30% { transform: rotate(-4deg) translateY(-2px); } 65% { transform: rotate(3deg) translateY(2px); } }
+@keyframes cat-z { 0% { opacity: 0; transform: translateY(12px); } 30%, 60% { opacity: 1; } 85%, 100% { opacity: 0; transform: translateY(-12px); } }
+.cat p { max-width: 18em; font: 400 1.125rem/1.5 Sora, system-ui, sans-serif; text-align: center; text-wrap: balance; }
 
 .list { display: grid; gap: 8px; margin-top: 12px; }
 .list:empty { display: none; }
@@ -803,6 +838,7 @@ dialog:focus { outline: none; }
 .week-parts { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; }
 .week-parts .cell { height: 22px; overflow: hidden; }
 .report-button { margin-top: 24px; background: var(--surface); }
+.report-button:disabled { opacity: 0.45; }
 
 .panel-head p { color: var(--muted); font-size: 0.875rem; }
 .panel-head h2 { overflow-wrap: anywhere; }
@@ -862,6 +898,7 @@ dialog[data-closing]::backdrop { animation: fade-out 0.2s forwards; }
 @media (prefers-reduced-motion: reduce) {
   dialog, dialog::backdrop, .by-tap > .is-current .screen, .icon-picker, .confirm p, .hex-reveal, .tick .icon { animation: none !important; }
   .progress span, button.tile, .date-title .icon, .app-name, .streak, .week-month { transition: none; }
+  [class^='cat-'] { animation: none; }
   .sortable { transition: none !important; }
   .is-movable:active { transform: none; }
   .is-lifted { animation: none; transition: none; transform: none; }

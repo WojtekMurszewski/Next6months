@@ -1,12 +1,12 @@
 # Next6months
 
-Mobilna aplikacja do celów rocznych, celów tygodniowych, codziennych nawyków i notatek. Instaluje się na telefonie jak zwykła aplikacja i działa bez internetu.
+Mobilna aplikacja do celów rocznych, miesięcznych i tygodniowych, codziennych nawyków i notatek. Instaluje się na telefonie jak zwykła aplikacja i działa bez internetu.
 
-*A mobile-first PWA for yearly goals, weekly goals, daily habits and notes. The interface is in Polish.*
+*A mobile-first PWA for yearly, monthly and weekly goals, daily habits and notes. The interface is in Polish.*
 
-| Dziś | Tydzień | Rok | Podsumowanie |
-|---|---|---|---|
-| ![Nawyki na wybrany dzień](docs/today.png) | ![Cele tygodniowe z postępem](docs/week.png) | ![Cele roczne](docs/year.png) | ![Podsumowanie miesiąca](docs/summary.png) |
+| Dziś | Tydzień | Miesiąc | Rok | Podsumowanie |
+|---|---|---|---|---|
+| ![Nawyki na wybrany dzień](docs/today.png) | ![Cele tygodniowe z postępem](docs/week.png) | ![Cele miesięczne](docs/month.png) | ![Cele roczne](docs/year.png) | ![Podsumowanie miesiąca](docs/summary.png) |
 
 Zrzuty pochodzą z trybu gościa i pokazują przykładowe dane.
 
@@ -14,6 +14,7 @@ Zrzuty pochodzą z trybu gościa i pokazują przykładowe dane.
 
 - **Dziś:** nawyki codzienne lub w wybrane dni tygodnia, oznaczane jako zrobione albo nieudane, i notatka do dnia.
 - **Tydzień:** cele w rodzaju „siłownia 4 razy w tygodniu”, z datą i notatką każdego odznaczenia.
+- **Miesiąc:** mniejsze cele na jeden miesiąc, np. „ugotować 4 nowe dania”.
 - **Rok:** cele z liczbą powtórzeń od 1 do 100, np. „przeczytać 6 książek”.
 - **Podsumowanie:** wykonanie w miesiącu, serie, porównanie z poprzednim miesiącem i raport PNG za miesiąc, kwartał lub rok. Raport powstaje na urządzeniu.
 - **Wygląd:** ikona i kolor każdego zadania, kolor aplikacji, tryb jasny i ciemny.

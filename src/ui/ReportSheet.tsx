@@ -14,7 +14,7 @@ export function ReportSheet({ month, today, onClose }: { month: MonthStr; today:
   const [image, setImage] = useState<{ kind: ReportKind; url: string } | null>(null);
   const [failed, setFailed] = useState(false);
   const report = buildReport(data, kind, month, today);
-  const isEmpty = report.habits.length + report.weekly.length + report.yearGoals.length === 0;
+  const isEmpty = report.habits.length + report.weekly.length + report.yearGoals.length + report.monthGoals.length === 0;
 
   useEffect(() => {
     let isOld = false;
@@ -47,7 +47,7 @@ export function ReportSheet({ month, today, onClose }: { month: MonthStr; today:
         </div>
         <div className="report-preview" aria-busy={!ready && !isEmpty}>
           {ready && <img src={ready.url} alt={`Podgląd raportu: ${title}`} />}
-          {isEmpty && <p className="empty">W tym okresie nie ma jeszcze żadnych wyników.</p>}
+          {isEmpty && <p className="empty">Brak danych</p>}
           {failed && <p className="empty">Nie udało się przygotować raportu. Zamknij okno i spróbuj ponownie.</p>}
         </div>
         {ready ? (

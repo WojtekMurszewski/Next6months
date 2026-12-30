@@ -44,16 +44,16 @@ export interface WeeklyGoal {
   archivedFrom?: DateStr;
 }
 
-export interface YearGoalEntry {
+/** One tick of a yearly or monthly goal. */
+export interface GoalEntry {
   id: string;
   date: DateStr;
   /** E.g. the title of the book; missing when empty. */
   note?: string;
 }
 
-export interface YearGoal {
+interface GoalBase {
   id: string;
-  year: number;
   title: string;
   /** Key from ui/appearance.ts; missing in older items. */
   icon?: string;
@@ -62,8 +62,19 @@ export interface YearGoal {
   /** Position set by dragging, see order.ts. */
   order?: number;
   target: number;
-  entries: YearGoalEntry[];
+  entries: GoalEntry[];
 }
+
+export interface YearGoal extends GoalBase {
+  year: number;
+}
+
+export interface MonthGoal extends GoalBase {
+  month: MonthStr;
+}
+
+/** Both kinds work the same way, each within its own period. */
+export type Goal = YearGoal | MonthGoal;
 
 export interface Day {
   /** true = done, false = marked as failed, missing = not marked yet. */
@@ -81,6 +92,7 @@ export interface AppData {
   habits: Habit[];
   weeklyGoals: WeeklyGoal[];
   yearGoals: YearGoal[];
+  monthGoals: MonthGoal[];
   days: Days;
   /** Colours offered when choosing one, "#rrggbb"; items do not refer to it. */
   palette: string[];

@@ -69,14 +69,14 @@ const BLENDS = 1.6;
 
 export type IconKey = keyof typeof ICONS;
 export type ColorKey = keyof typeof COLORS;
-export type ItemKind = 'habit' | 'weekly' | 'year';
+export type ItemKind = 'habit' | 'weekly' | 'year' | 'month';
 export interface Appearance {
   icon: IconKey;
   /** "#rrggbb" or a ColorKey. */
   color: string;
 }
 
-const DEFAULT_ICON: Record<ItemKind, IconKey> = { habit: 'check', weekly: 'dumbbell', year: 'flag' };
+const DEFAULT_ICON: Record<ItemKind, IconKey> = { habit: 'check', weekly: 'dumbbell', year: 'flag', month: 'flag' };
 
 export const isNamed = (color: string): color is ColorKey => Object.hasOwn(COLORS, color);
 

@@ -108,7 +108,7 @@ describe('completion', () => {
 
 describe('firstMonth', () => {
   const data = (part: Partial<AppData>): AppData => ({
-    habits: [], weeklyGoals: [], yearGoals: [], days: {}, palette: [], accent: 'green', ...part,
+    habits: [], weeklyGoals: [], yearGoals: [], monthGoals: [], days: {}, palette: [], accent: 'green', ...part,
   });
   it('is the month of the earliest habit, tick or note', () => {
     expect(firstMonth(data({}), today)).toBe('2026-12');

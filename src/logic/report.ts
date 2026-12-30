@@ -2,7 +2,7 @@ import { addMonths, monthDays } from './dates';
 import {
   cellState, completion, monthWeeks, streaks, weeklyCompletion, type CellState,
 } from './stats';
-import type { AppData, DateStr, Habit, MonthStr, WeeklyGoal, YearGoal, YearGoalEntry } from './types';
+import type { AppData, DateStr, Goal, GoalEntry, Habit, MonthStr, WeeklyGoal } from './types';
 import { isActiveInWeek, targetInWeek, ticksInWeek } from './weekly';
 
 export type ReportKind = 'month' | 'quarter' | 'year';
@@ -38,13 +38,14 @@ export interface WeeklyReport {
   months: MonthPart[];
 }
 
-export interface YearGoalReport {
-  goal: YearGoal;
+/** Of a yearly or monthly goal. */
+export interface GoalReport {
+  goal: Goal;
   /** Ticks up to the end of the period, not only those in it. */
   count: number;
   isCompleted: boolean;
   /** Ticks in the period, from the oldest. */
-  entries: YearGoalEntry[];
+  entries: GoalEntry[];
 }
 
 export interface Report {
@@ -59,7 +60,8 @@ export interface Report {
   kept: { count: number; of: number };
   habits: HabitReport[];
   weekly: WeeklyReport[];
-  yearGoals: YearGoalReport[];
+  yearGoals: GoalReport[];
+  monthGoals: GoalReport[];
 }
 
 /** Months of the period that the given month is in. */
@@ -81,7 +83,7 @@ export function weekResult(goal: WeeklyGoal, data: Pick<AppData, 'days'>, start:
 
 /**
  * Everything in the report. Items without any result in the period are left out. Of all notes
- * only those of yearly goals are in it: the notes of days and of weekly ticks stay private.
+ * only those of yearly and monthly goals are in it: the notes of days and of weekly ticks stay private.
  */
 export function buildReport(data: AppData, kind: ReportKind, month: MonthStr, today: DateStr): Report {
   const { days } = data;
@@ -115,8 +117,8 @@ export function buildReport(data: AppData, kind: ReportKind, month: MonthStr, to
     }];
   });
 
-  const yearGoals = data.yearGoals
-    .map((goal): YearGoalReport => {
+  const goalReports = (goals: Goal[]) => goals
+    .map((goal): GoalReport => {
       const entries = goal.entries
         .filter((e) => e.date >= range.from && e.date <= range.to)
         .sort((a, b) => a.date.localeCompare(b.date));
@@ -137,6 +139,8 @@ export function buildReport(data: AppData, kind: ReportKind, month: MonthStr, to
     kept: { count: ratios.filter(isKept).length, of: ratios.length },
     habits,
     weekly,
-    yearGoals,
+    yearGoals: goalReports(data.yearGoals),
+    // In order of months within a quarter or year; the sorting above keeps it.
+    monthGoals: goalReports([...data.monthGoals].sort((a, b) => a.month.localeCompare(b.month))),
   };
 }

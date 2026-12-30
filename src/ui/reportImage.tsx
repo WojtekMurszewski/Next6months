@@ -2,8 +2,8 @@ import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
 import { mix, textOn } from '../logic/color';
 import {
-  KEPT_PERCENT, isKept, type HabitReport, type MonthPart, type Report, type ReportKind,
-  type WeeklyReport, type YearGoalReport,
+  KEPT_PERCENT, isKept, type GoalReport, type HabitReport, type MonthPart, type Report, type ReportKind,
+  type WeeklyReport,
 } from '../logic/report';
 import type { DateStr, MonthStr } from '../logic/types';
 import { ICONS, accentShades, appearanceOf, shades, type ItemKind } from './appearance';
@@ -201,9 +201,12 @@ function drawWeekly(ctx: Ctx, icons: Icons, y: number, report: Report, { goal, r
   })));
 }
 
-function drawYearGoal(ctx: Ctx, icons: Icons, y: number, { goal, count, isCompleted, entries }: YearGoalReport) {
-  const look = lookOf(goal, 'year');
-  let height = drawHead(ctx, icons, y, { id: goal.id, name: goal.title }, look, `${count}/${goal.target}`, isCompleted) + 8;
+function drawGoal(ctx: Ctx, icons: Icons, y: number, kind: ReportKind, { goal, count, isCompleted, entries }: GoalReport) {
+  const isMonthly = 'month' in goal;
+  const look = lookOf(goal, isMonthly ? 'month' : 'year');
+  // A longer report has goals of several months.
+  const name = isMonthly && kind !== 'month' ? `${monthName(goal.month)}: ${goal.title}` : goal.title;
+  let height = drawHead(ctx, icons, y, { id: goal.id, name }, look, `${count}/${goal.target}`, isCompleted) + 8;
   rect(ctx, LEFT, y + height, INNER, 8, 4, C.empty);
   rect(ctx, LEFT, y + height, INNER * Math.min(1, count / goal.target), 8, 4, look.ink);
   height += 8;
@@ -272,8 +275,11 @@ function draw(ctx: Ctx, icons: Icons, report: Report, accent: string, today: Dat
   };
   section('Nawyki dzienne', report.habits, (item, at) => drawHabit(ctx, icons, at, report, item));
   section('Cele tygodniowe', report.weekly, (item, at) => drawWeekly(ctx, icons, at, report, item));
-  section('Cele roczne', report.yearGoals, (item, at) => drawYearGoal(ctx, icons, at, item),
-    (item) => (item.isCompleted ? lookOf(item.goal, 'year') : null));
+  const goalSection = (title: string, goals: GoalReport[], kind: ItemKind) =>
+    section(title, goals, (item, at) => drawGoal(ctx, icons, at, report.kind, item),
+      (item) => (item.isCompleted ? lookOf(item.goal, kind) : null));
+  goalSection('Cele miesięczne', report.monthGoals, 'month');
+  goalSection('Cele roczne', report.yearGoals, 'year');
 
   if (report.kept.of > 0) {
     y += 24;
@@ -290,6 +296,7 @@ export async function drawReport(report: Report, accent: string, today: DateStr)
     ...report.habits.map(({ habit }) => ({ item: habit, kind: 'habit' as const })),
     ...report.weekly.map(({ goal }) => ({ item: goal, kind: 'weekly' as const })),
     ...report.yearGoals.map(({ goal }) => ({ item: goal, kind: 'year' as const })),
+    ...report.monthGoals.map(({ goal }) => ({ item: goal, kind: 'month' as const })),
   ].map(({ item, kind }) => {
     const look = lookOf(item, kind);
     return { key: item.id, icon: look.icon, color: look.onFill };
